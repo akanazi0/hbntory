@@ -74,6 +74,7 @@ erDiagram
         int id PK
         varchar name
         varchar location
+        timestamp created_at
     }
 
     STOCK {
@@ -81,6 +82,7 @@ erDiagram
         int branch_id FK
         string product_id "External API identifier"
         int quantity "Default 0, minimum 0"
+        timestamp created_at
     }
 
     USERS {
@@ -90,6 +92,7 @@ erDiagram
         enum role "admin or employee"
         int branch_id FK "Nullable for admin"
         boolean is_active "Default true"
+        timestamp created_at
     }
 ```
 ## 4. Communication Decisions
