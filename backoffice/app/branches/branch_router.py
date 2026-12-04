@@ -1,0 +1,34 @@
+"""Branch endpoints."""
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.branches.branch_service import BranchService
+from app.branches.dto.create_branch_dto import CreateBranchDto
+from app.branches.dto.read_branch_dto import ReadBranchDto
+from app.database.session import get_db
+
+router = APIRouter(prefix="/branches", tags=["branches"])
+
+
+def get_service(db: Session = Depends(get_db)) -> BranchService:
+    """Create a BranchService for each request."""
+    return BranchService(db)
+
+
+@router.post("", response_model=ReadBranchDto, status_code=201)
+def create_branch(data: CreateBranchDto, service=Depends(get_service)):
+    """Create a new branch."""
+    return service.create_branch(data)
+
+
+@router.get("", response_model=list[ReadBranchDto])
+def get_branches(service=Depends(get_service)):
+    """List all branches."""
+    return service.get_branches()
+
+
+@router.delete("/{branch_id}", response_model=ReadBranchDto)
+def delete_branch(branch_id: int, service=Depends(get_service)):
+    """Delete a branch."""
+    return service.delete_branch(branch_id)
