@@ -2,9 +2,11 @@ import enum
 from datetime import datetime
 
 from sqlalchemy import CheckConstraint, Enum, ForeignKey, String, UniqueConstraint, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from app.database.base import Base
+
+class Base(DeclarativeBase):
+    pass
 
 
 class UserRole(str, enum.Enum):
