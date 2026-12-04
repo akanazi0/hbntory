@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from app.database.models import Base
 from app.database.session import engine
 from app.users.user_router import router as user_router
+from app.stock.stock_router import router as stock_router
 
 
 @asynccontextmanager
@@ -15,6 +16,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="HBntory Backoffice", lifespan=lifespan)
 app.include_router(user_router)
+app.include_router(stock_router)
 
 
 @app.get("/health")
