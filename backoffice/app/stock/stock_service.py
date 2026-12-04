@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database.models import Branch, Stock
 from app.stock.dto.create_stock_dto import CreateStockDto
+from app.stock.dto.update_stock_dto import UpdateStockDto
 
 
 class StockService:
@@ -43,6 +44,17 @@ class StockService:
     def get_stock(self, branch_id: int | None = None) -> list[Stock]:
         """Return all stock, or only one branch's stock."""
         query = select(Stock)
-        if branch_id:
+        if branch_id is not None:
             query = query.filter_by(branch_id=branch_id)
         return list(self.db.scalars(query))
+
+    def update_stock(self, stock_id: int, data: UpdateStockDto) -> Stock:
+        """Add to or remove from a stock quantity."""
+        stock = self.db.get(Stock, stock_id)
+        if not stock:
+            raise HTTPException(404, "Stock not found")
+        if stock.quantity + data.change < 0:
+            raise HTTPException(400, "Not enough stock")
+        stock.quantity += data.change
+        self.db.commit()
+        return stock

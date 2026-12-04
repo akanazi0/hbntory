@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.stock.dto.create_stock_dto import CreateStockDto
 from app.stock.dto.read_stock_dto import ReadStockDto
+from app.stock.dto.update_stock_dto import UpdateStockDto
 from app.stock.stock_service import StockService
 
 router = APIRouter(prefix="/stock", tags=["stock"])
@@ -18,6 +19,12 @@ def get_service(db: Session = Depends(get_db)) -> StockService:
 def create_stock(data: CreateStockDto, service=Depends(get_service)):
     """Add a product to a branch."""
     return service.create_stock(data)
+
+
+@router.patch("/{stock_id}", response_model=ReadStockDto)
+def update_stock(stock_id: int, data: UpdateStockDto, service=Depends(get_service)):
+    """Add to or remove from a stock quantity."""
+    return service.update_stock(stock_id, data)
 
 
 @router.delete("/{stock_id}", response_model=ReadStockDto)

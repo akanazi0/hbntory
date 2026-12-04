@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.branches.branch_service import BranchService
 from app.branches.dto.create_branch_dto import CreateBranchDto
 from app.branches.dto.read_branch_dto import ReadBranchDto
+from app.branches.dto.update_branch_dto import UpdateBranchDto
 from app.database.session import get_db
 
 router = APIRouter(prefix="/branches", tags=["branches"])
@@ -26,6 +27,12 @@ def create_branch(data: CreateBranchDto, service=Depends(get_service)):
 def get_branches(service=Depends(get_service)):
     """List all branches."""
     return service.get_branches()
+
+
+@router.patch("/{branch_id}", response_model=ReadBranchDto)
+def update_branch(branch_id: int, data: UpdateBranchDto, service=Depends(get_service)):
+    """Update a branch."""
+    return service.update_branch(branch_id, data)
 
 
 @router.delete("/{branch_id}", response_model=ReadBranchDto)
