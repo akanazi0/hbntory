@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.database.schema import Base
+from app.database.models import Base
 from app.database.session import engine
 
 

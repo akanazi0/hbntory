@@ -7,12 +7,12 @@ Creates (only if missing):
     - a few stock rows per branch
 """
 
-import bcrypt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database.schema import Base, Branch, Stock, User, UserRole
-from app.database.session import engine
+from app.core.security import hash_password
+from app.database.models import Base, Branch, Stock, User, UserRole
+from app.database.session import SessionLocal, engine
 
 ADMIN_USERNAME = "ADMIN"
 ADMIN_PASSWORD = "Admin123"
@@ -29,11 +29,6 @@ STOCK = {
     "Playstation 5": 20,
     "red T-shirt": 0,
 }
-
-
-def hash_password(password: str) -> str:
-    """Hash a password with bcrypt."""
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
 def get_or_create_branch(session: Session, name: str, location: str) -> Branch:
@@ -92,7 +87,7 @@ def seed() -> None:
     """Create the tables and insert the default data."""
     Base.metadata.create_all(engine)
 
-    with Session(engine) as session:
+    with SessionLocal() as session:
         branches = [get_or_create_branch(session, **b) for b in BRANCHES]
 
         get_or_create_user(
