@@ -7,16 +7,12 @@ Creates (only if missing):
     - a few stock rows per branch
 """
 
-import os
 import bcrypt
-from sqlalchemy import create_engine, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from schema import Base, Branch, Stock, User, UserRole
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "sqlite:///./app/hbntory.db",
-)
+from app.database.schema import Base, Branch, Stock, User, UserRole
+from app.database.session import engine
 
 ADMIN_USERNAME = "ADMIN"
 ADMIN_PASSWORD = "Admin123"
@@ -94,7 +90,6 @@ def get_or_create_stock(
 
 def seed() -> None:
     """Create the tables and insert the default data."""
-    engine = create_engine(DATABASE_URL)
     Base.metadata.create_all(engine)
 
     with Session(engine) as session:
