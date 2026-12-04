@@ -1,0 +1,28 @@
+"""User endpoints."""
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.database.session import get_db
+from app.users.dto.create_user_dto import CreateUserDto
+from app.users.user_service import UserService
+from app.users.dto.read_user_dto import ReadUserDto
+
+router = APIRouter(prefix="/users", tags=["users"])
+
+
+def get_service(db: Session = Depends(get_db)) -> UserService:
+    """Create a UserService for each request."""
+    return UserService(db)
+
+
+@router.post("", response_model=ReadUserDto, status_code=201)
+def create_user(data: CreateUserDto, service=Depends(get_service)):
+    """Create a new user."""
+    return service.create_user(data)
+
+
+@router.delete("/{user_id}", response_model=ReadUserDto)
+def delete_user(user_id: int, service=Depends(get_service)):
+    """Deactivate a user."""
+    return service.delete_user(user_id)
