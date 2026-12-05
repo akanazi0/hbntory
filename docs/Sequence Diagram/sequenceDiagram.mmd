@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor Customer as External Customer
+    participant Web as Client Web UI
+    participant AI as AI Query Service (Agent)
+    participant MCP as Product MCP Server
+    participant ExtAPI as External Product API
+    participant DB as Relational Database
+
+    Customer->>Web: Enters natural-language question<br/>("What do we have in Dammam branch?")
+    Web->>AI: POST /query {"question": "..."}
+    activate AI
+    AI->>MCP: Invoke tool: list_products()
+    activate MCP
+    MCP->>ExtAPI: GET /products
+    ExtAPI-->>MCP: Product catalog (IDs, names, prices)
+    MCP-->>AI: Structured product list
+    deactivate MCP
+
+    AI->>MCP: Invoke tool: get_branch_stock(branch="Dammam")
+    activate MCP
+    MCP->>DB: SELECT product_id, quantity FROM stock WHERE branch_id = ?
+    DB-->>MCP: Stock quantities per product_id
+    MCP-->>AI: Branch stock records
+    deactivate MCP
+
+    AI->>AI: Synthesize grounded response<br/>(No hallucination if unavailable)
+    AI-->>Web: 200 OK {"answer": "..."}
+    deactivate AI
+    Web-->>Customer: Render formatted response card
