@@ -1,12 +1,34 @@
 const form = document.querySelector("#question-form");
 const input = document.querySelector("#question");
 const submit = document.querySelector("#submit-question");
-const feed = document.querySelector("#feed");
 const emptyState = document.querySelector("#empty-state");
 const suggestions = document.querySelector(".suggestions");
 const thread = document.querySelector("#thread");
 const template = document.querySelector("#turn-template");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let isSending = false;
+
+function scrollToLatestMessage() {
+  window.scrollTo({
+    top: document.body.scrollHeight,
+    behavior: reducedMotion.matches ? "auto" : "smooth",
+  });
+}
+
+const viewport = window.visualViewport;
+if (viewport) {
+  const updateKeyboardInset = () => {
+    const keyboardInset = document.activeElement === input && viewport.scale === 1
+      ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+      : 0;
+    document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
+  };
+
+  viewport.addEventListener("resize", updateKeyboardInset);
+  viewport.addEventListener("scroll", updateKeyboardInset);
+  input.addEventListener("focus", updateKeyboardInset);
+  input.addEventListener("blur", updateKeyboardInset);
+}
 
 function updateSubmitButton() {
   submit.disabled = isSending || !input.value.trim();
@@ -30,7 +52,7 @@ async function hideWelcome() {
   }
 
   suggestions.inert = true;
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!reducedMotion.matches) {
     await emptyState.animate(
       [
         { opacity: 1, transform: "translateY(0)" },
@@ -89,10 +111,9 @@ form.addEventListener("submit", async (event) => {
   const turn = template.content.firstElementChild.cloneNode(true);
   turn.querySelector(".question-bubble").textContent = question;
   thread.append(turn);
-  feed.scrollTop = feed.scrollHeight;
+  scrollToLatestMessage();
 
   const { message, failed } = await pendingAnswer;
-  const nearBottom = feed.scrollHeight - feed.clientHeight - feed.scrollTop < 24;
   const reply = turn.querySelector(".response-card");
   const replyText = turn.querySelector(".reply-text");
   if (failed) {
@@ -103,9 +124,7 @@ form.addEventListener("submit", async (event) => {
   turn.querySelector(".loading-card").remove();
   reply.hidden = false;
 
-  if (nearBottom) {
-    feed.scrollTop = Math.min(reply.offsetTop, feed.scrollHeight - feed.clientHeight);
-  }
+  scrollToLatestMessage();
   isSending = false;
   updateSubmitButton();
 });
