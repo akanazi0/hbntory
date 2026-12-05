@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HBntory | Product &amp; Stock Assistant</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <p class="brand">HBntory</p>
+    <p class="subtitle">Product &amp; Stock Assistant</p>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title">What’s in stock?</h1>
+      <p>Ask about products, stock levels, and branch availability.</p>
+    </section>
+
+    <form id="question-form">
+      <label class="sr-only" for="question">Inventory question</label>
+      <div class="question-bar">
+        <input id="question" name="question" type="text"
+               placeholder="Ask a question about inventory…" autocomplete="off" required>
+        <button id="submit-question" type="submit">Ask</button>
+      </div>
+    </form>
+
+    <div class="example-prompts" role="group" aria-label="Example prompts">
+      <button type="button">Which branch has stock of product X?</button>
+      <button type="button">What products can I find in branch Y?</button>
+      <button type="button">Give me details about product XX.</button>
+    </div>
+
+    <section id="response-panel" aria-labelledby="response-title" hidden>
+      <h2 id="response-title">Response</h2>
+      <p id="answer" role="status"></p>
+      <p id="query-error" role="alert"></p>
+    </section>
+  </main>
+</body>
+</html>
