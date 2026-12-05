@@ -1,0 +1,28 @@
+flowchart TD
+    Start(["User Visits System"]) --> UserType{"Which Interface?"}
+
+    %% Branch 1: Public Client Flow
+    UserType -->|"Public Customer<br/>(No Login)"| ClientWeb["Client Web Interface"]
+    ClientWeb --> AskQ["Ask Natural-Language Question<br/>(e.g., Dammam stock / Product 101)"]
+    AskQ --> AIService["AI Query Service<br/>(POST /query)"]
+    AIService --> MCP["Product MCP Server"]
+    MCP --> FetchProd["External Product API<br/>(GET /products)"]
+    MCP --> FetchStock["Relational DB<br/>(Read Stock Quantities)"]
+    FetchProd & FetchStock --> Synth["AI Synthesizes Grounded Answer"]
+    Synth --> ShowAns(["Display Answer to Customer"])
+
+    %% Branch 2: Internal Backoffice Flow
+    UserType -->|"Internal Staff"| BackofficeUI["Backoffice Web UI"]
+    BackofficeUI --> Login["Authenticate Credentials<br/>(bcrypt + Role Check)"]
+    Login --> RoleCheck{"User Role?"}
+
+    %% Sub-branch 2A: Admin
+    RoleCheck -->|"role == admin"| AdminOps["Admin Operations"]
+    AdminOps --> ManageUsers["Manage Users<br/>(Create, Reassign, Soft-Delete)"]
+    AdminOps --> ManageBranches["Manage Branches<br/>(Create, Edit, Delete if Empty)"]
+
+    %% Sub-branch 2B: Common Branch User
+    RoleCheck -->|"role == user"| BranchOps["Branch Stock Operations<br/>(Scoped to Assigned Branch)"]
+    BranchOps --> StockCheck{"Valid Quantity?<br/>(stock >= 0)"}
+    StockCheck -->|"Yes"| UpdateStock(["Update Stock in DB"])
+    StockCheck -->|"No (Negative)"| RejectStock(["Reject: 400 Not Enough Stock"])

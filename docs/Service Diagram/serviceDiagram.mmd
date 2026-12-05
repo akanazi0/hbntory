@@ -1,0 +1,17 @@
+flowchart LR
+    External["External API<br/>Docker"]
+    DB["Database"]
+    Web["Web Page<br/>Admin-User"]
+    Backoffice["Backoffice<br/>Back-end"]
+    MCP["MCP Server"]
+    AI["AI Query<br/>SQLAlchemy"]
+    Guest["Guest Page"]
+
+    Web --- Backoffice
+    DB --- Backoffice
+    DB --- MCP
+    External --- MCP
+    MCP --- AI
+    AI --- Guest
+
+    style External stroke-dasharray: 5 5

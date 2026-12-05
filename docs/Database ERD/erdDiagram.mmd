@@ -1,0 +1,28 @@
+erDiagram
+    BRANCHES ||--o{ STOCK : "holds inventory"
+    BRANCHES |o--o{ USERS : "has employees"
+
+    BRANCHES {
+        int id PK
+        varchar name
+        varchar location
+        timestamp created_at
+    }
+
+    STOCK {
+        int id PK
+        int branch_id FK
+        string product_id "External API identifier"
+        int quantity "Default 0, minimum 0"
+        timestamp created_at
+    }
+
+    USERS {
+        int id PK
+        varchar username UK
+        varchar password_hash
+        enum role "admin or employee"
+        int branch_id FK "Nullable for admin"
+        boolean is_active "Default true"
+        timestamp created_at
+    }
