@@ -1,7 +1,7 @@
 """Business logic for stock."""
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.database.models import Branch, Stock
@@ -50,11 +50,16 @@ class StockService:
 
     def update_stock(self, stock_id: int, data: UpdateStockDto) -> Stock:
         """Add to or remove from a stock quantity."""
-        stock = self.db.get(Stock, stock_id)
-        if not stock:
-            raise HTTPException(404, "Stock not found")
-        if stock.quantity + data.change < 0:
+        stock = self.db.scalar(
+            update(Stock)
+            .where(Stock.id == stock_id, Stock.quantity + data.change >= 0)
+            .values(quantity=Stock.quantity + data.change)
+            .returning(Stock)
+        )
+        if stock is None:
+            self.db.rollback()
+            if self.db.get(Stock, stock_id) is None:
+                raise HTTPException(404, "Stock not found")
             raise HTTPException(400, "Not enough stock")
-        stock.quantity += data.change
         self.db.commit()
         return stock
