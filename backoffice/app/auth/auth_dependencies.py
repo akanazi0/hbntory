@@ -31,11 +31,20 @@ def get_current_user(
     return user
 
 
-def require_admin(current_user: User = Depends(get_current_user)) -> User:
-    """Allow the request only if the current user is an admin."""
-    if current_user.role != UserRole.admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required",
-        )
-    return current_user
+def require_role(*roles: UserRole):
+    """Build a dependency that allows only the given roles."""
+
+    def checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to access this resource",
+            )
+        return current_user
+
+    return checker
+
+
+require_admin = require_role(UserRole.admin)
+require_user = require_role(UserRole.user)
+require_any = require_role(UserRole.admin, UserRole.user)
