@@ -1,0 +1,14 @@
+services:
+  backoffice:
+    build: ./backoffice
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backoffice/.env
+    environment:
+      DATABASE_URL: sqlite:///./data/hbntory.db
+    volumes:
+      - backoffice-data:/app/data
+
+volumes:
+  backoffice-data:
