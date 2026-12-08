@@ -1,130 +1,188 @@
-const form = document.querySelector("#question-form");
+const API_URL = "http://localhost:8001/query";
+
+const form = document.querySelector("#composer");
 const input = document.querySelector("#question");
-const submit = document.querySelector("#submit-question");
-const emptyState = document.querySelector("#empty-state");
-const suggestions = document.querySelector(".suggestions");
+const sendBtn = form.elements.send;
 const thread = document.querySelector("#thread");
-const template = document.querySelector("#turn-template");
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-let isSending = false;
+const welcome = document.querySelector(".welcome");
+const newChatBtn = document.querySelector("#new-chat");
+const confirmDialog = document.querySelector("#confirm");
+const allowMotion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function scrollToLatestMessage() {
-  window.scrollTo({
-    top: document.body.scrollHeight,
-    behavior: reducedMotion.matches ? "auto" : "smooth",
-  });
+let isLoading = false;
+let activeRequest = null;
+
+// Auto-grow textarea height (needed for Firefox since CSS field-sizing isn't supported yet)
+function resizeInput() {
+  input.style.height = "auto";
+  input.style.height = `${input.scrollHeight}px`;
 }
 
-const viewport = window.visualViewport;
-if (viewport) {
-  const updateKeyboardInset = () => {
-    const keyboardInset = document.activeElement === input && viewport.scale === 1
-      ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
-      : 0;
-    document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
-  };
-
-  viewport.addEventListener("resize", updateKeyboardInset);
-  viewport.addEventListener("scroll", updateKeyboardInset);
-  input.addEventListener("focus", updateKeyboardInset);
-  input.addEventListener("blur", updateKeyboardInset);
+// Keep New Chat enabled while loading so it doesn't flicker on fast errors
+function updateButtons() {
+  sendBtn.disabled = isLoading || !input.value.trim();
+  newChatBtn.disabled = !thread.childElementCount;
 }
 
-function updateSubmitButton() {
-  submit.disabled = isSending || !input.value.trim();
+function animateDialog(opening) {
+  const frames = [
+    { opacity: 0, transform: "scale(0.95) translateY(8px)" },
+    { opacity: 1, transform: "scale(1) translateY(0)" },
+  ];
+  return confirmDialog.animate(opening ? frames : frames.reverse(), {
+    duration: allowMotion ? (opening ? 200 : 150) : 0,
+    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+  }).finished;
 }
 
-input.addEventListener("input", updateSubmitButton);
-window.addEventListener("pageshow", updateSubmitButton);
-updateSubmitButton();
+input.addEventListener("input", () => {
+  resizeInput();
+  updateButtons();
+});
 
-for (const suggestion of suggestions.querySelectorAll(".suggestion-chip")) {
-  suggestion.addEventListener("click", () => {
-    input.value = suggestion.textContent.trim();
-    updateSubmitButton();
-    input.focus({ preventScroll: true });
-  });
-}
-
-async function hideWelcome() {
-  if (emptyState.hidden) {
-    return;
+// Submit on Enter, allow newline with Shift+Enter (ignore IME composition)
+input.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    if (!sendBtn.disabled) form.requestSubmit();
   }
+});
 
-  suggestions.inert = true;
-  if (!reducedMotion.matches) {
-    await emptyState.animate(
-      [
-        { opacity: 1, transform: "translateY(0)" },
-        { opacity: 0, transform: "translateY(-8px)" },
-      ],
-      { duration: 250, easing: "ease", fill: "forwards" },
-    ).finished;
-  }
-  emptyState.hidden = true;
-  suggestions.hidden = true;
-}
+// Sanitize HTML first to prevent XSS, then format bold text, lists, and SKU codes
+function formatAnswer(text) {
+  const safe = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\bHB-[A-Z0-9]+-\d+\b/g, "<code>$&</code>");
 
-async function requestAnswer(question) {
-  let errorMessage = "Unable to reach the inventory assistant service. Please try again later.";
+  const html = [];
+  let listItems = [];
 
-  try {
-    const response = await fetch("http://localhost:8001/query", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
-      signal: AbortSignal.timeout(10000),
-    });
-
-    errorMessage = "The inventory assistant service could not return an answer. Please try again later.";
-    if (!response.ok) {
-      throw new Error("Inventory query failed");
+  for (const raw of safe.split("\n")) {
+    const line = raw.trim();
+    if (/^[-*]\s+/.test(line)) {
+      listItems.push(`<li>${line.replace(/^[-*]\s+/, "")}</li>`);
+    } else {
+      if (listItems.length) {
+        html.push(`<ul>${listItems.join("")}</ul>`);
+        listItems = [];
+      }
+      if (line) html.push(`<p>${line}</p>`);
     }
-
-    const data = await response.json();
-    if (typeof data?.answer !== "string" || !data.answer.trim()) {
-      throw new Error("The response contained no answer");
-    }
-
-    return { message: data.answer.trim(), failed: false };
-  } catch {
-    return { message: errorMessage, failed: true };
   }
+  if (listItems.length) html.push(`<ul>${listItems.join("")}</ul>`);
+  return html.join("");
 }
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-
   const question = input.value.trim();
-  if (isSending || !question) {
-    return;
-  }
+  if (!question || isLoading) return;
+
+  const turn = document.querySelector("#turn").content.firstElementChild.cloneNode(true);
+  const answerBox = turn.querySelector(".answer");
+  turn.querySelector(".user p").textContent = question;
+  thread.append(turn);
+  turn.scrollIntoView({ behavior: allowMotion ? "smooth" : "auto", block: "nearest" });
 
   input.value = "";
-  isSending = true;
-  updateSubmitButton();
-  input.focus({ preventScroll: true });
+  resizeInput();
+  isLoading = true;
+  updateButtons();
+  input.focus();
 
-  const pendingAnswer = requestAnswer(question);
-  await hideWelcome();
+  // Track the active fetch so we can abort it on timeout or chat reset
+  activeRequest = new AbortController();
+  const timeout = setTimeout(() => activeRequest.abort("timeout"), 10000);
 
-  const turn = template.content.firstElementChild.cloneNode(true);
-  turn.querySelector(".question-bubble").textContent = question;
-  thread.append(turn);
-  scrollToLatestMessage();
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+      signal: activeRequest.signal,
+    });
+    if (!res.ok) throw new Error("Bad response");
 
-  const { message, failed } = await pendingAnswer;
-  const reply = turn.querySelector(".response-card");
-  const replyText = turn.querySelector(".reply-text");
-  if (failed) {
-    reply.classList.add("reply-error");
-    replyText.setAttribute("role", "alert");
+    const data = await res.json();
+    if (typeof data?.answer !== "string" || !data.answer.trim()) {
+      throw new Error("Empty answer");
+    }
+
+    answerBox.classList.remove("loading");
+    // Switch reply layout to RTL if the response contains Arabic characters
+    turn.querySelector(".reply").dir = /[\u0600-\u06FF]/.test(data.answer) ? "rtl" : "ltr";
+    answerBox.innerHTML = formatAnswer(data.answer.trim());
+    turn.querySelector(".copy").hidden = false;
+  } catch (err) {
+    if (err === "reset") return;
+    answerBox.classList.remove("loading");
+    answerBox.dataset.state = "error";
+    answerBox.textContent = err === "timeout"
+      ? "The inventory service timed out. Please ask again."
+      : "Couldn’t reach the inventory service. Check that it’s running.";
+  } finally {
+    clearTimeout(timeout);
+    activeRequest = null;
+    isLoading = false;
+    updateButtons();
+    if (turn.isConnected) {
+      turn.scrollIntoView({ behavior: allowMotion ? "smooth" : "auto", block: "nearest" });
+    }
   }
-  replyText.textContent = message;
-  turn.querySelector(".loading-card").remove();
-  reply.hidden = false;
+});
 
-  scrollToLatestMessage();
-  isSending = false;
-  updateSubmitButton();
+newChatBtn.addEventListener("click", () => {
+  confirmDialog.showModal();
+  animateDialog(true);
+});
+
+confirmDialog.querySelector("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await animateDialog(false);
+  confirmDialog.close();
+});
+
+// Event delegation for suggestion chips, copy buttons, and modal reset
+document.addEventListener("click", async (event) => {
+  const btn = event.target.closest("button");
+  if (!btn) return;
+
+  if (btn.dataset.question) {
+    input.value = btn.dataset.question;
+    resizeInput();
+    updateButtons();
+    input.focus();
+  } else if (btn.classList.contains("copy")) {
+    const text = btn.closest(".reply").querySelector(".answer").innerText;
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "Copied";
+    setTimeout(() => { btn.textContent = "Copy answer"; }, 1500);
+  } else if (btn.id === "reset") {
+    activeRequest?.abort("reset");
+    await animateDialog(false);
+    confirmDialog.close();
+
+    await thread.animate(
+      [
+        { opacity: 1, transform: "translateY(0)" },
+        { opacity: 0, transform: "translateY(10px)" },
+      ],
+      { duration: allowMotion ? 200 : 0, easing: "ease-out" }
+    ).finished;
+
+    thread.replaceChildren();
+    updateButtons();
+
+    welcome.animate(
+      [
+        { opacity: 0, transform: "translateY(12px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: allowMotion ? 280 : 0, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+    );
+    input.focus();
+  }
 });
