@@ -8,30 +8,31 @@
   <script src="login.js" defer></script>
 </head>
 <body>
-  <main class="shell">
-    <header class="topbar">
+  <div class="page">
+    <header class="navbar">
       <div class="brand">
         <strong>HBntory</strong>
-        <span class="divider"></span>
-        <span class="subtitle">Backoffice</span>
+        <span class="separator"></span>
+        <span class="role-tag">Backoffice</span>
       </div>
     </header>
 
-    <section class="login-area">
-      <form id="login-form" class="card login-card">
-        <p class="tag">STAFF ACCESS</p>
+    <main class="center-content">
+      <form id="login-form" class="card login-box">
+        <p class="small-label">STAFF ACCESS</p>
         <h1>Sign in to <span>Backoffice</span></h1>
-        <p id="error-box" class="error-msg" role="alert" hidden></p>
+
+        <p id="error-box" class="error-banner" hidden></p>
 
         <label for="username">Username</label>
-        <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+        <input id="username" name="username" type="text" required autofocus>
 
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <input id="password" name="password" type="password" required>
 
-        <button id="login-btn" class="btn-primary" type="submit">Sign in</button>
+        <button id="login-btn" class="primary-btn" type="submit">Sign in</button>
       </form>
-    </section>
-  </main>
+    </main>
+  </div>
 </body>
 </html>

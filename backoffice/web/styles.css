@@ -1,19 +1,16 @@
-:root {
-  --ink: #171e1a;
-  --paper: #e9e9df;
-  --white: #fffef8;
-  --lime: #b8ef42;
-  --border: #d2d2c7;
-  --muted: #5a615c;
-  --danger: #b91c1c;
-  --danger-bg: #fee2e2;
-}
-
 * {
   box-sizing: border-box;
 }
 
-body, h1, h2, p {
+body {
+  margin: 0;
+  padding: 8px;
+  background-color: #e9e9df;
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+h1, p {
   margin: 0;
 }
 
@@ -21,140 +18,135 @@ body, h1, h2, p {
   display: none;
 }
 
-body {
-  padding: 0.5rem;
-  background: var(--paper);
-  color: var(--white);
-  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  line-height: 1.5;
-}
-
-.shell {
-  min-height: calc(100dvh - 1rem);
+/* Main dark container */
+.page {
+  min-height: calc(100vh - 16px);
   display: flex;
   flex-direction: column;
-  padding: 1rem 1.5rem 2rem;
-  border-radius: 1.4rem;
-  background: var(--ink);
+  padding: 16px 24px;
+  border-radius: 22px;
+  background-color: #171e1a;
+  color: #fffef8;
 }
 
-.topbar {
+/* Top navigation bar */
+.navbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.4rem 0.5rem 0.4rem 1.1rem;
-  border-radius: 3rem;
-  background: var(--white);
-  color: var(--ink);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background-color: #fffef8;
+  color: #171e1a;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 10px;
 }
 
 .brand strong {
   font-size: 1.2rem;
-  letter-spacing: -0.03em;
 }
 
-.divider {
+.separator {
   width: 1px;
-  height: 15px;
-  background: var(--border);
+  height: 16px;
+  background-color: #d2d2c7;
 }
 
-.subtitle {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
-  color: var(--muted);
+.role-tag {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: #5a615c;
 }
 
-.login-area {
+/* Centered login form */
+.center-content {
   flex: 1;
-  display: grid;
-  place-items: center;
-  padding: 2rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 0;
 }
 
 .card {
-  padding: 1.5rem;
-  border-radius: 1rem;
-  background: var(--paper);
-  color: var(--ink);
+  padding: 24px;
+  border-radius: 16px;
+  background-color: #e9e9df;
+  color: #171e1a;
 }
 
-.login-card {
+.login-box {
   width: 100%;
-  max-width: 24rem;
+  max-width: 380px;
   display: flex;
   flex-direction: column;
 }
 
-.tag {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
-  color: var(--muted);
-  margin-bottom: 0.35rem;
+.small-label {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #5a615c;
+  margin-bottom: 6px;
 }
 
 h1 {
   font-size: 1.7rem;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  margin-bottom: 1rem;
+  line-height: 1.2;
+  margin-bottom: 16px;
 }
 
 h1 span {
-  color: var(--muted);
+  color: #5a615c;
   font-weight: 500;
 }
 
 label {
   font-size: 0.85rem;
   font-weight: 600;
-  margin-top: 0.75rem;
-  margin-bottom: 0.3rem;
+  margin-top: 12px;
+  margin-bottom: 4px;
 }
 
 input {
   width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  background: var(--white);
-  color: var(--ink);
-  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #d2d2c7;
+  border-radius: 10px;
+  background-color: #fffef8;
+  color: #171e1a;
+  font-size: 0.95rem;
 }
 
 input:focus {
-  outline: 2px solid var(--ink);
+  outline: 2px solid #171e1a;
   outline-offset: 1px;
 }
 
-.btn-primary {
-  margin-top: 1.25rem;
-  padding: 0.65rem 1.2rem;
-  border: 0;
-  border-radius: 0.65rem;
-  background: var(--lime);
-  color: var(--ink);
-  font: inherit;
+.primary-btn {
+  margin-top: 20px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 10px;
+  background-color: #b8ef42;
+  color: #171e1a;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.btn-primary:disabled {
+.primary-btn:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.error-msg {
-  padding: 0.65rem 0.85rem;
-  border-radius: 0.6rem;
-  background: var(--danger-bg);
-  color: var(--danger);
+.error-banner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: #fee2e2;
+  color: #b91c1c;
   font-size: 0.88rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 8px;
 }
