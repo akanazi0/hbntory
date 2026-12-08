@@ -2,67 +2,72 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#FFFFFF">
-  <title>HBntory | Product &amp; Stock Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HBntory — Inventory Assistant</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <p class="brand">
-      <strong>HBntory</strong>
-      <span class="brand-divider" aria-hidden="true"></span>
-      <span class="brand-subtitle">Product &amp; Stock Assistant</span>
-    </p>
-  </header>
+  <main>
+    <header>
+      <div class="brand">
+        <strong>HBntory</strong>
+        <span class="divider" aria-hidden="true"></span>
+        <span>Inventory assistant</span>
+      </div>
+      <button id="new-chat" type="button" disabled>+ New chat</button>
+    </header>
 
-  <main class="chat">
-    <section class="feed" aria-label="Inventory conversation">
-      <div class="empty-state" id="empty-state">
-        <h1>What's in stock?</h1>
-        <p>Ask about products, stock levels, and branch availability.</p>
+    <section class="feed" aria-label="Conversation">
+      <div class="welcome">
+        <h1>What stock are you <em>looking for?</em></h1>
+        <p>Ask me about products, quantities, or availability across branches.</p>
+
+        <p class="prompts-label">Suggested questions</p>
+        <div class="prompts">
+          <button type="button" data-question="Give me details about Product 101">Look up a product</button>
+          <button type="button" data-question="What products are available in Riyadh Branch?">Check Riyadh Branch stock</button>
+          <button type="button" data-question="Which branch has stock of Product 101?">Find a product across branches</button>
+          <button type="button" data-question="I need 3 units of Product 101 and 2 of Product 102, where should I go?">Plan a shopping list</button>
+        </div>
       </div>
 
-      <div class="thread" id="thread" role="log" aria-label="Messages" aria-relevant="additions text"></div>
+      <div id="thread" role="log" aria-live="polite"></div>
     </section>
 
-    <form class="composer" id="question-form">
-      <div class="suggestions" role="group" aria-label="Suggested questions">
-        <button class="suggestion-chip" type="button">What do we have in Dammam branch?</button>
-        <button class="suggestion-chip" type="button">Check stock of product ID 101</button>
-        <button class="suggestion-chip" type="button">Show all available products and the total stock</button>
-      </div>
-      <label class="sr-only" for="question">Inventory question</label>
-      <div class="composer-bar">
-        <input id="question" name="question" type="text" placeholder="Ask about inventory…"
-               autocomplete="off" required autofocus>
-        <button id="submit-question" type="submit" aria-label="Send question" disabled>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <footer>
+      <form id="composer">
+        <textarea id="question" name="question" rows="1" dir="auto" placeholder="Message HBntory…" aria-label="Message HBntory" required></textarea>
+        <button name="send" type="submit" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 19V5m-6 6 6-6 6 6"/>
           </svg>
         </button>
-      </div>
-    </form>
+      </form>
+    </footer>
   </main>
 
-  <template id="turn-template">
-    <div class="turn">
-      <p class="question-bubble"></p>
-      <div class="reply loading-card" role="status">
-        <span class="sr-only">Looking up inventory…</span>
-        <span class="loading-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+  <template id="turn">
+    <article>
+      <div class="user"><b>You</b><p dir="auto"></p></div>
+      <div class="reply">
+        <span class="reply-label">HBntory</span>
+        <div class="answer loading" role="status">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Checking inventory…</span>
+        </div>
+        <button class="copy" type="button" hidden>Copy answer</button>
       </div>
-      <div class="reply response-card" hidden>
-        <svg class="reply-warning" width="16" height="16" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M10.3 4.9 3 17.5a1.5 1.5 0 0 0 1.3 2.25h15.4a1.5 1.5 0 0 0 1.3-2.25L13.7 4.9a2 2 0 0 0-3.4 0Z"/>
-          <path d="M12 9v4m0 3h.01"/>
-        </svg>
-        <p class="reply-text"></p>
-      </div>
-    </div>
+    </article>
   </template>
+
+  <dialog id="confirm">
+    <h2>Start a new chat?</h2>
+    <p>This clears the messages in this chat.</p>
+    <form method="dialog">
+      <button autofocus>Keep chat</button>
+      <button id="reset" type="button">Start new chat</button>
+    </form>
+  </dialog>
 </body>
 </html>
