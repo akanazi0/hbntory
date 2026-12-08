@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.auth.auth_dependencies import get_current_user
 from app.auth.auth_router import router as auth_router
@@ -30,3 +31,6 @@ app.include_router(branch_router, dependencies=protected)
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+app.mount("/backoffice/web", StaticFiles(directory="web", html=True), name="web")
