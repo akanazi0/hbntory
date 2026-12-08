@@ -1,0 +1,160 @@
+:root {
+  --ink: #171e1a;
+  --paper: #e9e9df;
+  --white: #fffef8;
+  --lime: #b8ef42;
+  --border: #d2d2c7;
+  --muted: #5a615c;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body, h1, h2, p {
+  margin: 0;
+}
+
+[hidden] {
+  display: none;
+}
+
+body {
+  padding: 0.5rem;
+  background: var(--paper);
+  color: var(--white);
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.shell {
+  min-height: calc(100dvh - 1rem);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.5rem 2rem;
+  border-radius: 1.4rem;
+  background: var(--ink);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.5rem 0.4rem 1.1rem;
+  border-radius: 3rem;
+  background: var(--white);
+  color: var(--ink);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.brand strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+}
+
+.divider {
+  width: 1px;
+  height: 15px;
+  background: var(--border);
+}
+
+.subtitle {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.login-area {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 2rem 0;
+}
+
+.card {
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.tag {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+h1 {
+  font-size: 1.7rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin-bottom: 1rem;
+}
+
+h1 span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-top: 0.75rem;
+  margin-bottom: 0.3rem;
+}
+
+input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.btn-primary {
+  margin-top: 1.25rem;
+  padding: 0.65rem 1.2rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: var(--lime);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error-msg {
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.6rem;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 0.88rem;
+  margin-bottom: 0.5rem;
+}
