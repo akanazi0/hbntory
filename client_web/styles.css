@@ -58,7 +58,15 @@ main {
   background: var(--ink);
 }
 
-/* Header and composer share the exact same corner radius */
+/* Unified centered width for header, welcome question, chat thread, and input bar */
+header,
+.welcome,
+#thread,
+footer {
+  width: min(100%, 56rem);
+  margin-inline: auto;
+}
+
 header {
   display: flex;
   align-items: center;
@@ -106,16 +114,9 @@ header button,
   overflow-y: auto;
 }
 
-.welcome,
-#thread,
-footer {
-  width: min(100%, 45rem);
-  margin-inline: auto;
-}
-
 .welcome {
   margin-block: auto;
-  padding: 2rem 0.25rem;
+  padding: 2rem 0;
 }
 
 .feed:has(article) .welcome {
@@ -138,7 +139,7 @@ h1 em {
 .welcome > p {
   margin: 1rem 0 1.75rem;
   color: var(--paper);
-  max-width: 46ch;
+  max-width: 54ch;
 }
 
 .prompts-label {
@@ -150,12 +151,12 @@ h1 em {
 .prompts {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.55rem;
+  gap: 0.65rem;
   margin-top: 0.6rem;
 }
 
 .prompts button {
-  padding: 0.75rem 1rem;
+  padding: 0.8rem 1rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
   text-align: left;
@@ -169,7 +170,7 @@ h1 em {
 }
 
 #thread {
-  padding: 1.5rem 0.25rem;
+  padding: 1.5rem 0;
 }
 
 article {
@@ -179,9 +180,10 @@ article {
   animation: slideUp 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* User question pinned to the far right */
 .user {
-  justify-self: end;
-  max-width: 82%;
+  justify-self: right;
+  max-width: min(82%, 40rem);
   padding: 0.65rem 1rem;
   border-radius: 1rem 1rem 0.25rem 1rem;
   background: var(--paper);
@@ -192,10 +194,12 @@ article {
   white-space: pre-wrap;
 }
 
+/* Assistant reply pinned to the far left */
 .reply {
-  max-width: 90%;
-  padding-inline-start: 1rem;
-  border-inline-start: 2px solid var(--line);
+  justify-self: left;
+  max-width: min(88%, 46rem);
+  padding-left: 1rem;
+  border-left: 2px solid var(--line);
 }
 
 .reply-label {
@@ -300,7 +304,6 @@ textarea:focus-visible {
   outline: none;
 }
 
-/* Send button matches + New chat radius and composer padding */
 #composer button {
   display: grid;
   place-items: center;
