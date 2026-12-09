@@ -1,11 +1,25 @@
 :root {
-  --ink: #171e1a;
-  --paper: #e9e9df;
-  --white: #fffef8;
-  --lime: #b8ef42;
-  --line: color-mix(in srgb, var(--paper) 22%, var(--ink));
-  --muted: color-mix(in srgb, var(--paper) 70%, var(--ink));
-  --mono: ui-monospace, Menlo, Consolas, monospace;
+  /* Base — Cobalt desk */
+  --bg:             #F4F6FA;
+  --surface:        #FFFFFF;
+  --surface-sunken: #E9EEF6;
+  --border:         #D5DFEC;
+  --border-strong:  #8796AD;
+
+  /* Text */
+  --text:           #152033;
+  --text-muted:     #55637A;
+
+  /* Accent */
+  --accent:         #1749B8;
+  --accent-hover:   #123A94;
+  --on-accent:      #FFFFFF;
+  --accent-soft:    #E3EBFA;
+
+  /* Stock status */
+  --ok:  #1E6B38;  --ok-bg:  #DCEEE3;
+  --low: #8A5800;  --low-bg: #F3EAD8;
+  --out: #B3261E;  --out-bg: #F6E1E1;
 }
 
 * {
@@ -20,17 +34,30 @@ h1, h2, p, ul {
   display: none;
 }
 
+/* Full white outer frame & Light/Slim (300) weight for body text */
 body {
   margin: 0;
   padding: 0.5rem;
-  background: var(--paper);
-  color: var(--white);
-  font: 1rem/1.6 "Avenir Next", "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--text);
+  font-family: "Thmanyah Serif Text", serif;
+  line-height: 1.65;
+  font-weight: 300;
 }
 
-button, textarea {
+button,
+textarea,
+code,
+strong {
   color: inherit;
   font: inherit;
+}
+
+/* Bold (700) strictly for main headings */
+h1,
+h2,
+.brand strong {
+  font-weight: 700;
 }
 
 button {
@@ -45,7 +72,7 @@ button:disabled {
 }
 
 button:focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -54,11 +81,12 @@ main {
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: 1rem clamp(0.9rem, 3vw, 2.5rem);
+  border: 1px solid var(--border);
   border-radius: 1.4rem;
-  background: var(--ink);
+  background: var(--bg);
 }
 
-/* Unified centered width for header, welcome question, chat thread, and input bar */
+/* Unified centered width across header, welcome, thread, and composer */
 header,
 .welcome,
 #thread,
@@ -72,9 +100,9 @@ header {
   align-items: center;
   justify-content: space-between;
   padding: 0.35rem 0.35rem 0.35rem 1.1rem;
+  border: 1px solid var(--border);
   border-radius: 1.1rem;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--surface);
 }
 
 .brand {
@@ -85,27 +113,43 @@ header {
 
 .brand strong {
   font-size: 1.2rem;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .divider {
   width: 1px;
   height: 15px;
-  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  background: var(--border);
 }
 
 .brand span:last-child {
-  font: 0.78rem var(--mono);
-  color: color-mix(in srgb, var(--ink) 65%, transparent);
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
 header button,
-#reset {
+dialog form button {
   padding: 0.5rem 0.95rem;
   border-radius: 0.75rem;
-  background: var(--ink);
-  color: var(--white);
   font-size: 0.875rem;
+}
+
+/* Primary (accent) buttons */
+header button,
+#composer button,
+#reset {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+header button:hover:enabled,
+#composer button:hover:enabled,
+#reset:hover:enabled {
+  background: var(--accent-hover);
+}
+
+header button {
+  transition: background 150ms ease;
 }
 
 .feed {
@@ -126,47 +170,48 @@ header button,
 h1 {
   max-width: 14ch;
   font-size: clamp(2.5rem, 5.5vw, 4.75rem);
-  line-height: 1.02;
-  letter-spacing: -0.04em;
-  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
 h1 em {
-  color: var(--muted);
+  color: var(--text-muted);
   font-style: normal;
 }
 
 .welcome > p {
   margin: 1rem 0 1.75rem;
-  color: var(--paper);
+  color: var(--text-muted);
   max-width: 54ch;
 }
 
 .prompts-label {
   font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
+  line-height: 1.2;
+  color: var(--text-muted);
 }
 
 .prompts {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 0.65rem;
-  margin-top: 0.6rem;
+  margin-top: 0.25rem;
 }
 
 .prompts button {
   padding: 0.8rem 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
+  background: var(--surface);
   text-align: left;
   font-size: 0.925rem;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .prompts button:hover {
-  background: color-mix(in srgb, var(--paper) 7%, var(--ink));
-  border-color: var(--muted);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 #thread {
@@ -180,33 +225,34 @@ article {
   animation: slideUp 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* User question pinned to the far right */
+/* User chat bubble on the far right */
 .user {
   justify-self: right;
   max-width: min(82%, 40rem);
   padding: 0.65rem 1rem;
   border-radius: 1rem 1rem 0.25rem 1rem;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .user p {
   white-space: pre-wrap;
 }
 
-/* Assistant reply pinned to the far left */
+/* Assistant reply on the far left */
 .reply {
   justify-self: left;
   max-width: min(88%, 46rem);
+  /* Physical left on purpose: the reply line stays on the left even when the text is RTL. */
   padding-left: 1rem;
-  border-left: 2px solid var(--line);
+  border-left: 2px solid var(--border-strong);
 }
 
 .reply-label {
   display: block;
   margin-bottom: 0.2rem;
-  font: 0.72rem var(--mono);
-  color: var(--lime);
+  font-size: 0.78rem;
+  color: var(--text-muted);
 }
 
 .answer > * + * {
@@ -218,10 +264,11 @@ article {
 }
 
 .answer code {
-  padding: 0.1em 0.4em;
-  border-radius: 0.3rem;
-  background: var(--line);
-  font: 0.88em var(--mono);
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: var(--surface);
+  font-size: 0.9em;
   unicode-bidi: isolate;
 }
 
@@ -229,7 +276,7 @@ article {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 0.92rem;
 }
 
@@ -242,7 +289,7 @@ article {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--lime);
+  background: var(--accent);
   animation: pulseDot 1s infinite ease-in-out;
 }
 
@@ -255,18 +302,21 @@ article {
 }
 
 .answer[data-state="error"] {
-  color: #ffb4a2;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.75rem;
+  background: var(--out-bg);
+  color: var(--out);
 }
 
 .copy {
   margin-top: 0.5rem;
-  color: var(--muted);
-  font-size: 0.78rem;
+  color: var(--accent);
+  font-size: 0.82rem;
   text-decoration: underline;
 }
 
 .copy:hover {
-  color: var(--lime);
+  color: var(--accent-hover);
 }
 
 footer {
@@ -278,14 +328,15 @@ footer {
   align-items: flex-end;
   gap: 0.6rem;
   padding: 0.35rem;
+  border: 1px solid var(--border);
   border-radius: 1.1rem;
-  background: var(--white);
-  color: var(--ink);
-  transition: box-shadow 160ms ease;
+  background: var(--surface);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 #composer:focus-within {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lime) 55%, transparent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 textarea {
@@ -299,8 +350,12 @@ textarea {
   line-height: 1.45;
 }
 
-textarea:focus,
-textarea:focus-visible {
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+textarea:focus {
   outline: none;
 }
 
@@ -311,8 +366,7 @@ textarea:focus-visible {
   width: 2.4rem;
   height: 2.4rem;
   border-radius: 0.75rem;
-  background: var(--lime);
-  transition: transform 120ms ease;
+  transition: background 120ms ease, transform 120ms ease;
 }
 
 #composer button:active:enabled {
@@ -322,19 +376,23 @@ textarea:focus-visible {
 dialog {
   width: min(90%, 24rem);
   padding: 1.5rem;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 1rem;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--text);
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.55);
+  background: rgb(21 32 51 / 0.45);
+}
+
+dialog h2 {
+  font-size: 1.15rem;
 }
 
 dialog p {
   margin-top: 0.4rem;
-  opacity: 0.8;
+  color: var(--text-muted);
 }
 
 dialog form {
@@ -342,6 +400,15 @@ dialog form {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1.25rem;
+}
+
+dialog form button {
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+#reset {
+  border-color: var(--accent);
 }
 
 @keyframes slideUp {
@@ -363,6 +430,15 @@ dialog form {
   40% {
     opacity: 1;
     transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
