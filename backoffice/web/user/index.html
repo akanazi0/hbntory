@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HBntory — Branch Stock</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web/serif-text.css">
+  <link rel="stylesheet" href="../styles.css">
+  <script src="user.js" defer></script>
+</head>
+<body>
+  <main class="dashboard-page">
+    <header>
+      <div class="brand">
+        <strong>HBntory</strong>
+        <span class="divider" aria-hidden="true"></span>
+        <span>Backoffice</span>
+      </div>
+
+      <span id="user-badge" hidden></span>
+      <button id="logout-btn" type="button">Sign out</button>
+    </header>
+
+    <div class="workspace">
+      <h1 id="branch-title">Branch Stock</h1>
+      <p id="error-box" class="answer" data-state="error" role="alert" hidden></p>
+
+      <section class="panel">
+        <h2 id="inventory-heading">Current Inventory</h2>
+        <form id="add-form" class="inline-form">
+          <div class="field">
+            <label for="product-input">Product ID / SKU</label>
+            <input id="product-input" list="catalog-list" required>
+            <datalist id="catalog-list"></datalist>
+          </div>
+
+          <div class="field quantity">
+            <label for="quantity-input">Quantity</label>
+            <input id="quantity-input" type="number" min="1" value="1" required>
+          </div>
+
+          <button class="primary-btn" type="submit">+ Add stock</button>
+        </form>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="inventory-heading">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Product ID</th>
+                <th scope="col">Quantity</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stock-list"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

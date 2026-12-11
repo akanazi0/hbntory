@@ -1,10 +1,11 @@
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.branches.dto.create_branch_dto import CreateBranchDto
 from app.branches.dto.update_branch_dto import UpdateBranchDto
-from app.database.models import Branch
+from app.database.models import Branch, User
 
 
 class BranchService:
@@ -42,12 +43,24 @@ class BranchService:
         return branch
 
     def delete_branch(self, branch_id: int) -> Branch:
-        """Delete a branch if it has no users or stock."""
-        branch = self.db.get(Branch, branch_id)
-        if not branch:
-            raise HTTPException(404, "Branch not found")
-        if branch.users or branch.stock_items:
-            raise HTTPException(409, "Branch has users or stock")
-        self.db.delete(branch)
-        self.db.commit()
+        """Delete a branch with no active users or stock."""
+        try:
+            self.db.execute(
+                update(User)
+                .where(User.branch_id == branch_id, User.is_active.is_(False))
+                .values(branch_id=None)
+            )
+            branch = self.db.get(Branch, branch_id, with_for_update=True)
+            if branch is None:
+                self.db.rollback()
+                raise HTTPException(404, "Branch not found")
+
+            self.db.execute(delete(Branch).where(Branch.id == branch_id))
+            self.db.commit()
+        except IntegrityError as error:
+            self.db.rollback()
+            raise HTTPException(
+                409, "Branch has active users or stock"
+            ) from error
+
         return branch

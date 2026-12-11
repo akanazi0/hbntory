@@ -38,8 +38,10 @@ def get_users(service=Depends(get_service)):
     "/{user_id}",
     response_model=ReadUserDto,
 )
-def update_user(user_id: int, data: UpdateUserDto, service=Depends(get_service)):
-    """Move a user to another branch."""
+def update_user(
+    user_id: int, data: UpdateUserDto, service=Depends(get_service)
+):
+    """Update a staff user's branch or password."""
     return service.update_user(user_id, data)
 
 

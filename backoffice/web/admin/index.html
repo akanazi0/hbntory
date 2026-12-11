@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HBntory — Admin Panel</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web/serif-text.css">
+  <link rel="stylesheet" href="../styles.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <main class="dashboard-page">
+    <header>
+      <div class="brand">
+        <strong>HBntory</strong>
+        <span class="divider" aria-hidden="true"></span>
+        <span>Backoffice</span>
+      </div>
+
+      <span id="user-badge" hidden></span>
+      <button id="logout-btn" type="button">Sign out</button>
+    </header>
+
+    <div class="workspace">
+      <h1>Admin <em>Panel</em></h1>
+      <p id="error-box" class="answer" data-state="error" role="alert" hidden></p>
+      <p id="success-box" class="answer" data-state="success" role="status" hidden>Password updated.</p>
+
+      <section class="panel">
+        <div class="admin-panel-heading">
+          <h2 id="users-heading">Users</h2>
+          <button id="add-user-dialog-open" class="primary-btn" type="button" aria-haspopup="dialog" aria-controls="add-user-dialog">Add user</button>
+        </div>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="users-heading">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Username</th>
+                <th scope="col">Role</th>
+                <th scope="col">Branch</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-list"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="admin-panel-heading">
+          <h2 id="branches-heading">Branches</h2>
+          <button id="branch-dialog-open" class="primary-btn" type="button" aria-haspopup="dialog" aria-controls="branch-dialog">Add branch</button>
+        </div>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="branches-heading">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Name</th>
+                <th scope="col">Location</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="branches-list"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="add-user-dialog" class="admin-dialog" aria-labelledby="add-user-title">
+    <h2 id="add-user-title">Add user</h2>
+    <form id="create-user-form" class="dialog-form">
+      <p class="answer" data-state="error" role="alert" hidden></p>
+
+      <div class="field">
+        <label for="username-input">Username</label>
+        <input id="username-input" type="text" minlength="3" maxlength="50" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="password-input">Password</label>
+        <input id="password-input" type="password" autocomplete="new-password" minlength="8" maxlength="50" required>
+      </div>
+
+      <div class="field">
+        <label for="branch-select">Branch</label>
+        <select id="branch-select" required></select>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button">Cancel</button>
+        <button class="primary-btn" type="submit">Create user</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="branch-dialog" class="admin-dialog" aria-labelledby="branch-dialog-title">
+    <h2 id="branch-dialog-title">Add branch</h2>
+    <form id="create-branch-form" class="dialog-form">
+      <p class="answer" data-state="error" role="alert" hidden></p>
+
+      <div class="field">
+        <label for="branch-name-input">Branch Name</label>
+        <input id="branch-name-input" type="text" maxlength="100" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="branch-location-input">Location</label>
+        <input id="branch-location-input" type="text" maxlength="255" required>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button">Cancel</button>
+        <button id="branch-submit" class="primary-btn" type="submit">Create branch</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="password-dialog" class="admin-dialog" aria-labelledby="password-dialog-title" aria-describedby="password-dialog-user">
+    <h2 id="password-dialog-title">Change password</h2>
+    <p id="password-dialog-user"></p>
+    <form id="change-password-form" class="dialog-form">
+      <p class="answer" data-state="error" role="alert" hidden></p>
+
+      <div class="field">
+        <label for="new-password-input">New password</label>
+        <input id="new-password-input" type="password" autocomplete="new-password" minlength="8" maxlength="50" required autofocus>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button">Cancel</button>
+        <button class="primary-btn" type="submit">Save password</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
