@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth.auth_dependencies import get_current_user
 from app.auth.auth_router import router as auth_router
 from app.branches.branch_router import router as branch_router
-from app.database.models import Base
+from app.database.schema import initialize_database
 from app.database.session import engine
 from app.stock.stock_router import router as stock_router
 from app.users.user_router import router as user_router
@@ -14,7 +14,7 @@ from app.users.user_router import router as user_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    initialize_database(engine)
     yield
 
 

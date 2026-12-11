@@ -16,6 +16,9 @@ class Base(DeclarativeBase):
     pass
 
 
+USER_BRANCH_CONSTRAINT = "ck_users_active_role_branch"
+
+
 class UserRole(str, enum.Enum):
     admin = "admin"
     user = "user"
@@ -38,8 +41,8 @@ class User(Base):
     __table_args__ = (
         CheckConstraint(
             "(role = 'admin' AND branch_id IS NULL) OR "
-            "(role = 'user' AND branch_id IS NOT NULL)",
-            name="ck_users_role_branch",
+            "(role = 'user' AND (branch_id IS NOT NULL OR NOT is_active))",
+            name=USER_BRANCH_CONSTRAINT,
         ),
     )
 
