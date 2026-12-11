@@ -1,12 +1,5 @@
-<<<<<<< HEAD
-fastapi>=0.115.0
+﻿fastapi>=0.115.0
 uvicorn>=0.30.0
 pydantic>=2.7.0
 mcp>=1.0.0
-=======
-fastapi>=0.115.0
-uvicorn>=0.30.0
-pydantic>=2.7.0
-mcp>=1.0.0
->>>>>>> ec92d4c (feat(ai-query-service): add initial requirements for FastAPI, Uvicorn, Pydantic, MCP, and OpenAI)
 openai>=1.40.0
