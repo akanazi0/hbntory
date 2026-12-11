@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 :root {
   /* Base — Cobalt desk */
   --bg:             #F4F6FA;
@@ -456,3 +457,387 @@ dialog form button {
     max-width: 100%;
   }
 }
+=======
+:root {
+  --ink: #171e1a;
+  --paper: #e9e9df;
+  --white: #fffef8;
+  --lime: #b8ef42;
+  --line: color-mix(in srgb, var(--paper) 22%, var(--ink));
+  --muted: color-mix(in srgb, var(--paper) 70%, var(--ink));
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+h1, h2, p, ul {
+  margin: 0;
+}
+
+[hidden] {
+  display: none;
+}
+
+body {
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--paper);
+  color: var(--white);
+  font: 1rem/1.6 "Avenir Next", "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+}
+
+button, textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+main {
+  height: calc(100dvh - 1rem);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 1rem clamp(0.9rem, 3vw, 2.5rem);
+  border-radius: 1.4rem;
+  background: var(--ink);
+}
+
+/* Unified centered width for header, welcome question, chat thread, and input bar */
+header,
+.welcome,
+#thread,
+footer {
+  width: min(100%, 56rem);
+  margin-inline: auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.35rem 0.35rem 1.1rem;
+  border-radius: 1.1rem;
+  background: var(--white);
+  color: var(--ink);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.brand strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+}
+
+.divider {
+  width: 1px;
+  height: 15px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.brand span:last-child {
+  font: 0.78rem var(--mono);
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+header button,
+#reset {
+  padding: 0.5rem 0.95rem;
+  border-radius: 0.75rem;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 0.875rem;
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.welcome {
+  margin-block: auto;
+  padding: 2rem 0;
+}
+
+.feed:has(article) .welcome {
+  display: none;
+}
+
+h1 {
+  max-width: 14ch;
+  font-size: clamp(2.5rem, 5.5vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+
+h1 em {
+  color: var(--muted);
+  font-style: normal;
+}
+
+.welcome > p {
+  margin: 1rem 0 1.75rem;
+  color: var(--paper);
+  max-width: 54ch;
+}
+
+.prompts-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.prompts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+  margin-top: 0.6rem;
+}
+
+.prompts button {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  text-align: left;
+  font-size: 0.925rem;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.prompts button:hover {
+  background: color-mix(in srgb, var(--paper) 7%, var(--ink));
+  border-color: var(--muted);
+}
+
+#thread {
+  padding: 1.5rem 0;
+}
+
+article {
+  display: grid;
+  gap: 1.1rem;
+  margin-bottom: 1.75rem;
+  animation: slideUp 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* User question pinned to the far right */
+.user {
+  justify-self: right;
+  max-width: min(82%, 40rem);
+  padding: 0.65rem 1rem;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.user p {
+  white-space: pre-wrap;
+}
+
+/* Assistant reply pinned to the far left */
+.reply {
+  justify-self: left;
+  max-width: min(88%, 46rem);
+  padding-left: 1rem;
+  border-left: 2px solid var(--line);
+}
+
+.reply-label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font: 0.72rem var(--mono);
+  color: var(--lime);
+}
+
+.answer > * + * {
+  margin-top: 0.65rem;
+}
+
+.answer ul {
+  padding-inline-start: 1.25rem;
+}
+
+.answer code {
+  padding: 0.1em 0.4em;
+  border-radius: 0.3rem;
+  background: var(--line);
+  font: 0.88em var(--mono);
+  unicode-bidi: isolate;
+}
+
+.answer.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  animation: pulseDot 1s infinite ease-in-out;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.answer[data-state="error"] {
+  color: #ffb4a2;
+}
+
+.copy {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-decoration: underline;
+}
+
+.copy:hover {
+  color: var(--lime);
+}
+
+footer {
+  padding-top: 0.6rem;
+}
+
+#composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding: 0.35rem;
+  border-radius: 1.1rem;
+  background: var(--white);
+  color: var(--ink);
+  transition: box-shadow 160ms ease;
+}
+
+#composer:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lime) 55%, transparent);
+}
+
+textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 7rem;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  background: transparent;
+  resize: none;
+  line-height: 1.45;
+}
+
+textarea:focus,
+textarea:focus-visible {
+  outline: none;
+}
+
+#composer button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.75rem;
+  background: var(--lime);
+  transition: transform 120ms ease;
+}
+
+#composer button:active:enabled {
+  transform: scale(0.94);
+}
+
+dialog {
+  width: min(90%, 24rem);
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+dialog p {
+  margin-top: 0.4rem;
+  opacity: 0.8;
+}
+
+dialog form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseDot {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@media (max-width: 560px) {
+  .brand span:last-child,
+  .divider {
+    display: none;
+  }
+
+  .prompts {
+    grid-template-columns: 1fr;
+  }
+
+  .reply {
+    max-width: 100%;
+  }
+}
+>>>>>>> a0276d9 (chore(product-mcp-server): sync changes after rebase onto dev)
