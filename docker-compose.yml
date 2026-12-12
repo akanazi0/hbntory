@@ -1,5 +1,3 @@
-name: hbntory-dev
-
 x-healthcheck: &healthcheck
   interval: 3s
   timeout: 5s
@@ -8,38 +6,35 @@ x-healthcheck: &healthcheck
 services:
   backoffice:
     build: ./backoffice
-    ports:
-      - "127.0.0.1:${HBNTORY_BACKOFFICE_PORT-8000}:8000"
     env_file:
-      - ./product_mcp_server/.env
-      - ./backoffice/.env
+      - .env
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - backoffice-data:/app/data
+    networks:
+      - internal
+      - dokploy-network
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
 
   product_mcp_server:
     build: ./product_mcp_server
-    ports:
-      - "127.0.0.1:${HBNTORY_MCP_PORT-8002}:8002"
     env_file:
-      - ./product_mcp_server/.env
+      - .env
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks:
+      - internal
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "python", "-c", "from socket import create_connection; create_connection(('127.0.0.1', 8002), timeout=3).close()"]
 
   ai_service:
     build: ./ai_service
-    ports:
-      - "127.0.0.1:${HBNTORY_AI_PORT-8003}:8003"
     env_file:
-      - ./backoffice/.env
-      - ./ai_service/.env
+      - .env
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -49,20 +44,30 @@ services:
         condition: service_healthy
       product_mcp_server:
         condition: service_healthy
+    networks:
+      - internal
+      - dokploy-network
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8003/health', timeout=3)"]
 
   client_web:
     build: ./client_web
-    ports:
-      - "127.0.0.1:${HBNTORY_CLIENT_PORT-8001}:80"
     depends_on:
       ai_service:
         condition: service_healthy
+    networks:
+      - internal
+      - dokploy-network
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
 
 volumes:
   backoffice-data:
+
+networks:
+  dokploy-network:
+    external: true
+  internal:
+    driver: bridge
