@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HBntory — Backoffice Login</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web/serif-text.css">
+  <link rel="stylesheet" href="../styles.css">
+  <script src="login.js" defer></script>
+</head>
+<body>
+  <main class="login-page">
+    <header>
+      <div class="brand">
+        <strong>HBntory</strong>
+        <span class="divider" aria-hidden="true"></span>
+        <span>Backoffice</span>
+      </div>
+    </header>
+
+    <form id="login-form" class="panel login-form" aria-labelledby="login-heading" novalidate>
+      <h1 id="login-heading">Sign in to <em>Backoffice</em></h1>
+
+      <p id="error-box" class="answer" data-state="error" role="alert" hidden></p>
+
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+
+      <button id="login-btn" class="primary-btn" type="submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -44,15 +44,23 @@ class UserService:
         return list(self.db.scalars(query))
 
     def update_user(self, user_id: int, data: UpdateUserDto) -> User:
-        """Move a user to another branch."""
+        """Update a staff user's branch or password."""
         user = self.db.get(User, user_id)
         if user is None or not user.is_active:
             raise HTTPException(404, "User not found")
         if user.role == UserRole.admin:
-            raise HTTPException(400, "Admin cannot have a branch")
-        if not self.db.get(Branch, data.branch_id):
-            raise HTTPException(404, "Branch not found")
-        user.branch_id = data.branch_id
+            if data.branch_id is not None:
+                raise HTTPException(400, "Admin cannot have a branch")
+            raise HTTPException(400, "Admin password is protected")
+
+        if data.branch_id is not None:
+            if not self.db.get(Branch, data.branch_id):
+                raise HTTPException(404, "Branch not found")
+            user.branch_id = data.branch_id
+
+        if data.password is not None:
+            user.password_hash = hash_password(data.password)
+
         self.db.commit()
         self.db.refresh(user)
         return user

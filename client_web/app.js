@@ -1,4 +1,18 @@
+<<<<<<< HEAD
 const API_URL = "http://localhost:8001/query";
+=======
+// AI Query Service endpoint. Override by setting window.HBNTORY_API_URL before this script loads.
+const API_URL = window.HBNTORY_API_URL ?? "http://localhost:8001/query";
+
+// The agent may call several tools (Product MCP + stock) per question, so allow it time.
+const REQUEST_TIMEOUT_MS = 60000;
+
+const ERROR_MESSAGES = {
+  timeout: "The inventory service took too long to answer. Please try asking again.",
+  network: "Couldn’t reach the inventory service. Check that it’s running.",
+  server: "The inventory service couldn’t answer that right now. Please try again.",
+};
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
 
 const form = document.querySelector("#composer");
 const input = document.querySelector("#question");
@@ -11,6 +25,10 @@ const turnTemplate = document.querySelector("#turn");
 const allowMotion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let isLoading = false;
+<<<<<<< HEAD
+=======
+let isResetting = false;
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
 let activeRequest = null;
 
 function resizeInput() {
@@ -19,8 +37,13 @@ function resizeInput() {
 }
 
 function updateButtons() {
+<<<<<<< HEAD
   sendBtn.disabled = isLoading || !input.value.trim();
   newChatBtn.disabled = thread.childElementCount === 0;
+=======
+  sendBtn.disabled = isLoading || isResetting || !input.value.trim();
+  newChatBtn.disabled = isResetting || thread.childElementCount === 0;
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
 }
 
 function scrollToBottom(element) {
@@ -31,16 +54,37 @@ function scrollToBottom(element) {
   });
 }
 
+<<<<<<< HEAD
+=======
+const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+// Single place that honors prefers-reduced-motion for every JS animation.
+function animate(element, frames, duration, easing = EASE_OUT) {
+  return element.animate(frames, { duration: allowMotion ? duration : 0, easing }).finished;
+}
+
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
 function animateDialog(opening) {
   const frames = [
     { opacity: 0, transform: "scale(0.95) translateY(8px)" },
     { opacity: 1, transform: "scale(1) translateY(0)" },
   ];
 
+<<<<<<< HEAD
   return confirmDialog.animate(opening ? frames : frames.reverse(), {
     duration: allowMotion ? (opening ? 200 : 150) : 0,
     easing: "cubic-bezier(0.16, 1, 0.3, 1)",
   }).finished;
+=======
+  return opening
+    ? animate(confirmDialog, frames, 200)
+    : animate(confirmDialog, frames.reverse(), 150);
+}
+
+async function closeDialog() {
+  await animateDialog(false);
+  confirmDialog.close();
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
 }
 
 function formatAnswer(text) {
@@ -54,6 +98,16 @@ function formatAnswer(text) {
   const blocks = [];
   let listItems = [];
 
+<<<<<<< HEAD
+=======
+  const flushList = () => {
+    if (listItems.length > 0) {
+      blocks.push(`<ul>${listItems.join("")}</ul>`);
+      listItems = [];
+    }
+  };
+
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
   for (const rawLine of safe.split("\n")) {
     const line = rawLine.trim();
     if (/^[-*]\s+/.test(line)) {
@@ -61,20 +115,28 @@ function formatAnswer(text) {
       continue;
     }
 
+<<<<<<< HEAD
     if (listItems.length > 0) {
       blocks.push(`<ul>${listItems.join("")}</ul>`);
       listItems = [];
     }
 
+=======
+    flushList();
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
     if (line) {
       blocks.push(`<p>${line}</p>`);
     }
   }
 
+<<<<<<< HEAD
   if (listItems.length > 0) {
     blocks.push(`<ul>${listItems.join("")}</ul>`);
   }
 
+=======
+  flushList();
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
   return blocks.join("");
 }
 
@@ -88,6 +150,7 @@ function createTurn(question) {
 
 async function fetchAnswer(question) {
   activeRequest = new AbortController();
+<<<<<<< HEAD
   const timeoutId = setTimeout(() => activeRequest.abort("timeout"), 10000);
 
   try {
@@ -106,6 +169,31 @@ async function fetchAnswer(question) {
     if (typeof data?.answer !== "string" || !data.answer.trim()) {
       throw new Error("Empty answer");
     }
+=======
+  const timeoutId = setTimeout(() => activeRequest.abort("timeout"), REQUEST_TIMEOUT_MS);
+
+  try {
+    let response;
+    try {
+      response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+        signal: activeRequest.signal,
+      });
+    } catch (error) {
+      // Abort reasons ("timeout" / "reset") pass through; anything else is a network failure.
+      throw typeof error === "string" ? error : "network";
+    }
+
+    if (!response.ok) throw "server";
+
+    const data = await response.json().catch((error) => {
+      if (typeof error === "string") throw error; // aborted while reading the body
+      return null; // not JSON
+    });
+    if (typeof data?.answer !== "string" || !data.answer.trim()) throw "server";
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
 
     return data.answer.trim();
   } finally {
@@ -117,7 +205,11 @@ async function fetchAnswer(question) {
 async function handleSubmit(event) {
   event.preventDefault();
   const question = input.value.trim();
+<<<<<<< HEAD
   if (!question || isLoading) return;
+=======
+  if (!question || isLoading || isResetting) return;
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
 
   const turn = createTurn(question);
   const replyBox = turn.querySelector(".reply");
@@ -133,6 +225,7 @@ async function handleSubmit(event) {
   try {
     const answer = await fetchAnswer(question);
     answerBox.classList.remove("loading");
+<<<<<<< HEAD
     replyBox.dir = /[\u0600-\u06FF]/.test(answer) ? "rtl" : "ltr";
     answerBox.innerHTML = formatAnswer(answer);
     copyBtn.hidden = false;
@@ -143,6 +236,16 @@ async function handleSubmit(event) {
     answerBox.textContent = error === "timeout"
       ? "The inventory service timed out. Please ask again."
       : "Couldn’t reach the inventory service. Check that it’s running.";
+=======
+    replyBox.dir = /\p{Script=Arabic}/u.test(answer) ? "rtl" : "ltr";
+    answerBox.innerHTML = formatAnswer(answer);
+    copyBtn.hidden = !navigator.clipboard;
+  } catch (reason) {
+    if (reason === "reset") return;
+    answerBox.classList.remove("loading");
+    answerBox.dataset.state = "error";
+    answerBox.textContent = ERROR_MESSAGES[reason] ?? ERROR_MESSAGES.server;
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
   } finally {
     isLoading = false;
     updateButtons();
@@ -151,6 +254,7 @@ async function handleSubmit(event) {
 }
 
 async function resetChat() {
+<<<<<<< HEAD
   activeRequest?.abort("reset");
   await animateDialog(false);
   confirmDialog.close();
@@ -167,11 +271,40 @@ async function resetChat() {
   updateButtons();
 
   welcome.animate(
+=======
+  isResetting = true;
+  updateButtons();
+  activeRequest?.abort("reset");
+
+  try {
+    await closeDialog();
+    await animate(
+      thread,
+      [
+        { opacity: 1, transform: "translateY(0)" },
+        { opacity: 0, transform: "translateY(10px)" },
+      ],
+      200,
+      "ease-out"
+    );
+    thread.replaceChildren();
+  } finally {
+    isResetting = false;
+    updateButtons();
+  }
+
+  animate(
+    welcome,
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
     [
       { opacity: 0, transform: "translateY(12px)" },
       { opacity: 1, transform: "translateY(0)" },
     ],
+<<<<<<< HEAD
     { duration: allowMotion ? 280 : 0, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+=======
+    280
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
   );
 
   input.focus();
@@ -179,9 +312,20 @@ async function resetChat() {
 
 async function copyAnswer(copyBtn) {
   const answerText = copyBtn.closest(".reply").querySelector(".answer").innerText;
+<<<<<<< HEAD
   await navigator.clipboard.writeText(answerText);
   copyBtn.textContent = "Copied";
   setTimeout(() => {
+=======
+  try {
+    await navigator.clipboard.writeText(answerText);
+    copyBtn.textContent = "Copied";
+  } catch {
+    copyBtn.textContent = "Couldn’t copy";
+  }
+  clearTimeout(copyBtn.resetTimer);
+  copyBtn.resetTimer = setTimeout(() => {
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
     copyBtn.textContent = "Copy answer";
   }, 1500);
 }
@@ -205,10 +349,16 @@ newChatBtn.addEventListener("click", () => {
   animateDialog(true);
 });
 
+<<<<<<< HEAD
 confirmDialog.querySelector("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   await animateDialog(false);
   confirmDialog.close();
+=======
+confirmDialog.querySelector("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  closeDialog();
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
 });
 
 document.addEventListener("click", async (event) => {
@@ -222,7 +372,11 @@ document.addEventListener("click", async (event) => {
     input.focus();
   } else if (button.classList.contains("copy")) {
     await copyAnswer(button);
+<<<<<<< HEAD
   } else if (button.id === "reset") {
+=======
+  } else if (button.id === "reset" && !isResetting) {
+>>>>>>> c98810afe27f649c2b62f0a644fbcb3c0b8315ae
     await resetChat();
   }
 });
