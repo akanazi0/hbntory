@@ -145,10 +145,13 @@ def get_product_stock_across_branches(product_id: str) -> dict[str, Any]:
                     Stock.quantity,
                 )
                 .join(Branch, Branch.id == Stock.branch_id)
-                .where(Stock.product_id == clean_id)
                 .order_by(Stock.branch_id.asc())
             )
-            rows = session.execute(stmt).all()
+            rows = session.execute(stmt.where(Stock.product_id == clean_id)).all()
+            if not rows:
+                rows = session.execute(
+                    stmt.where(func.lower(Stock.product_id) == clean_id.lower())
+                ).all()
         except Exception as exc:
             return {
                 "ok": False,

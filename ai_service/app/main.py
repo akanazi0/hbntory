@@ -53,7 +53,7 @@ def _get_mcp_server_url() -> str:
     return (
         os.getenv("MCP_SERVER_URL")
         or os.getenv("PRODUCT_MCP_URL")
-        or "http://localhost:8002/mcp"
+        or os.getenv("DEFAULT_MCP_SERVER_URL", "http://localhost:8002/mcp")
     ).strip()
 
 
@@ -200,6 +200,7 @@ def classify_question(question: str) -> QuestionType:
         r"\bcart\b",
         r"\bfulfill\b",
         r"\benough\s+stock\s+for\b",
+        r"\b\d+\s+units?\s+of\b.*\b(?:and|plus)\s+\d+\b",
         r"\bقائمة\s+(?:ال)?(?:تسوق|مشتريات)\b",
         r"\b(?:ال)?سل[ةه](?:\s+(?:ال)?(?:تسوق|مشتريات))?\b",
     ]
@@ -226,6 +227,9 @@ def classify_question(question: str) -> QuestionType:
         r"\bdescription\b",
         r"\bspec(s|ifications)?\b",
         r"\bproduct[_\s-]*id\b",
+        r"\b[a-z]{2,}-[a-z]{2,}-\d+[a-z0-9-]*\b",
+        r"\biphone\s*\d+\b",
+        r"\bايفون\s*\d+\b",
         r"\b(?:ال)?(?:سعر|اسعار|تفاصيل|مواصفات|وصف)\b",
         r"\b(?:رقم|كود|رمز)\s+(?:ال)?منتج\b",
         r"\bبكم\b",
@@ -321,7 +325,12 @@ def _build_system_prompt(
         "If the name is written in a different language from the records, use list_branches "
         "to identify the recorded name or ID before checking stock. "
         "If multiple branches match, ask the user to choose from those branches.\n"
-        f"6. Answer concisely and accurately in {answer_language}. Keep IDs unchanged."
+        "6. Stock tools are authoritative for quantities. For a stock question about a named product, "
+        "check the stock records using its SKU when known, or try the supplied product name as the "
+        "stock identifier. A missing catalog result does not invalidate a matching stock row. "
+        "If a stock lookup returns no rows, say there is no matching stock record. "
+        "Report zero stock only if the stock tool explicitly returns zero.\n"
+        f"7. Answer concisely and accurately in {answer_language}. Keep IDs unchanged."
     )
 
 
