@@ -1,21 +1,25 @@
 name: hbntory-dev
 
+x-healthcheck: &healthcheck
+  interval: 3s
+  timeout: 5s
+  retries: 20
+
 services:
   backoffice:
     build: ./backoffice
     ports:
-      - "127.0.0.1:${HBNTORY_BACKOFFICE_PORT-8010}:8000"
+      - "127.0.0.1:${HBNTORY_BACKOFFICE_PORT-8000}:8000"
     env_file:
+      - ./product_mcp_server/.env
       - ./backoffice/.env
-    environment:
-      HBNTORY_REQUIRE_POSTGRES: "1"
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    healthcheck: &api-healthcheck
+    volumes:
+      - backoffice-data:/app/data
+    healthcheck:
+      <<: *healthcheck
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
-      interval: 3s
-      timeout: 5s
-      retries: 20
 
   product_mcp_server:
     build: ./product_mcp_server
@@ -23,14 +27,10 @@ services:
       - "127.0.0.1:${HBNTORY_MCP_PORT-8002}:8002"
     env_file:
       - ./product_mcp_server/.env
-    environment:
-      MCP_HOST: 0.0.0.0
-      MCP_PORT: 8002
-      MCP_TRANSPORT: streamable-http
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
-      <<: *api-healthcheck
+      <<: *healthcheck
       test: ["CMD", "python", "-c", "from socket import create_connection; create_connection(('127.0.0.1', 8002), timeout=3).close()"]
 
   ai_service:
@@ -38,19 +38,19 @@ services:
     ports:
       - "127.0.0.1:${HBNTORY_AI_PORT-8003}:8003"
     env_file:
+      - ./backoffice/.env
       - ./ai_service/.env
-    environment:
-      HBNTORY_REQUIRE_POSTGRES: "1"
-      MCP_SERVER_URL: ${HBNTORY_MCP_SERVER_URL:-http://product_mcp_server:8002/mcp}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - backoffice-data:/app/data:ro
     depends_on:
       backoffice:
         condition: service_healthy
       product_mcp_server:
         condition: service_healthy
     healthcheck:
-      <<: *api-healthcheck
+      <<: *healthcheck
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8003/health', timeout=3)"]
 
   client_web:
@@ -61,5 +61,8 @@ services:
       ai_service:
         condition: service_healthy
     healthcheck:
-      <<: *api-healthcheck
+      <<: *healthcheck
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+
+volumes:
+  backoffice-data:
