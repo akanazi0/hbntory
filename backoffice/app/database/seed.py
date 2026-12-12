@@ -1,112 +1,72 @@
-"""Seed the database with default data.
+"""Import supplier identifiers into existing deployed branch stock."""
 
-Creates (only if missing):
-    - 2 branches
-    - 1 admin user   (no branch)
-    - 1 normal user  (linked to the first branch)
-    - a few stock rows per branch
-"""
+import argparse
+import json
+from pathlib import Path
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.dialects.postgresql import insert
 
-from app.core.security import hash_password
-from app.database.models import Base, Branch, Stock, User, UserRole
+from app.database.models import Branch, Stock
 from app.database.session import SessionLocal, engine
 
-ADMIN_USERNAME = "ADMIN"
-ADMIN_PASSWORD = "Admin123"
-USER_USERNAME = "USER"
-USER_PASSWORD = "User123"
 
-BRANCHES = [
-    {"name": "Main Branch", "location": "Riyadh"},
-    {"name": "Jeddah Branch", "location": "Jeddah"},
-]
+def load_stock_rows(
+    catalog_path: Path, branch_ids: list[int], default_quantity: int | None
+) -> list[dict[str, int | str]]:
+    products = json.loads(catalog_path.read_text(encoding="utf-8-sig"))["products"]
+    stock: dict[str, int] = {}
+    for product in products:
+        sku = product.get("sku")
+        if not isinstance(sku, str) or not 1 <= len(sku.strip()) <= 64:
+            raise ValueError("Every product must have a supplier SKU between 1 and 64 characters.")
+        sku = sku.strip()
+        if sku in stock:
+            raise ValueError(f"Duplicate supplier SKU in the input: {sku}")
+        quantity = product.get("quantity", default_quantity)
+        if type(quantity) is not int or quantity < 0:
+            raise ValueError(f"Provide a non-negative quantity for {sku} or set --quantity.")
+        stock[sku] = quantity
 
-STOCK = {
-    "Iphone 17 pro": 50,
-    "Playstation 5": 20,
-    "red T-shirt": 0,
-}
+    if not stock:
+        raise ValueError("The catalog contains no products.")
 
-
-def get_or_create_branch(session: Session, name: str, location: str) -> Branch:
-    """Get a branch by name, or create it."""
-    branch = session.scalar(select(Branch).where(Branch.name == name))
-    if branch is None:
-        branch = Branch(name=name, location=location)
-        session.add(branch)
-        session.flush()
-        print(f"+ branch: {name}")
-    return branch
-
-
-def get_or_create_user(
-    session: Session,
-    username: str,
-    password: str,
-    role: UserRole,
-    branch: Branch | None,
-) -> User:
-    """Get a user by username, or create it."""
-    user = session.scalar(select(User).where(User.username == username))
-    if user is None:
-        user = User(
-            username=username,
-            password_hash=hash_password(password),
-            role=role,
-            branch_id=branch.id if branch else None,
-        )
-        session.add(user)
-        print(f"+ user: {username} ({role.value})")
-    return user
+    return [
+        {"branch_id": branch_id, "product_id": sku, "quantity": quantity}
+        for branch_id in sorted(set(branch_ids))
+        for sku, quantity in stock.items()
+    ]
 
 
-def get_or_create_stock(
-    session: Session, branch: Branch, product_id: str, quantity: int
-) -> None:
-    """Add a stock row if it does not exist."""
-    exists = session.scalar(
-        select(Stock).where(
-            Stock.branch_id == branch.id, Stock.product_id == product_id
-        )
-    )
-    if exists is None:
-        session.add(
-            Stock(
-                branch_id=branch.id,
-                product_id=product_id,
-                quantity=quantity,
-            )
-        )
-        print(f"+ stock: {branch.name} / {product_id} = {quantity}")
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("catalog", type=Path, help="Path to the private supplier JSON file")
+    parser.add_argument("--branch-id", type=int, action="append", required=True)
+    parser.add_argument("--quantity", type=int, help="Quantity for products with no quantity in the input")
+    args = parser.parse_args()
 
+    if engine.dialect.name != "postgresql" or not engine.url.host:
+        parser.error("DATABASE_URL must point to the deployed PostgreSQL database.")
+    if any(branch_id <= 0 for branch_id in args.branch_id):
+        parser.error("Each --branch-id must be a positive integer.")
+    try:
+        rows = load_stock_rows(args.catalog, args.branch_id, args.quantity)
+    except (OSError, ValueError, KeyError) as exc:
+        parser.error(str(exc))
 
-def seed() -> None:
-    """Create the tables and insert the default data."""
-    Base.metadata.create_all(engine)
+    with SessionLocal.begin() as session:
+        branch_ids = set(args.branch_id)
+        existing = set(session.scalars(select(Branch.id).where(Branch.id.in_(branch_ids))))
+        if missing := branch_ids - existing:
+            parser.error(f"Branch IDs not found: {', '.join(map(str, sorted(missing)))}")
 
-    with SessionLocal() as session:
-        branches = [get_or_create_branch(session, **b) for b in BRANCHES]
+        statement = insert(Stock).values(rows).on_conflict_do_nothing(
+            index_elements=[Stock.branch_id, Stock.product_id]
+        ).returning(Stock.id)
+        inserted = len(session.scalars(statement).all())
 
-        get_or_create_user(
-            session, ADMIN_USERNAME, ADMIN_PASSWORD, UserRole.admin, None
-        )
-        get_or_create_user(
-            session, USER_USERNAME, USER_PASSWORD, UserRole.user, branches[0]
-        )
-
-        for branch in branches:
-            for product_id, qty in STOCK.items():
-                get_or_create_stock(session, branch, product_id, qty)
-
-        session.commit()
-
-    print("Seed done.")
-    print(f"  admin -> {ADMIN_USERNAME} / {ADMIN_PASSWORD}")
-    print(f"  user  -> {USER_USERNAME} / {USER_PASSWORD}")
+    print(f"Inserted {inserted} stock rows. Existing quantities were preserved.")
 
 
 if __name__ == "__main__":
-    seed()
+    main()

@@ -3,7 +3,8 @@ from contextlib import contextmanager
 from typing import Any, Iterator
 
 from sqlalchemy import ForeignKey, String, create_engine, func, select
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 try:
@@ -35,11 +36,27 @@ _SESSION_FACTORY: sessionmaker[Session] | None = None
 
 
 def _get_database_url() -> str | None:
-    return (
+    url = (
         os.getenv("STOCK_DATABASE_URL")
         or os.getenv("BACKOFFICE_DATABASE_URL")
         or os.getenv("DATABASE_URL")
     )
+    if url and url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql://", 1)
+    return url
+
+
+def require_deployed_stock_database() -> None:
+    error = "Set STOCK_DATABASE_URL to the deployed PostgreSQL URL in ai_service/.env."
+    database_url = _get_database_url()
+    if not database_url:
+        raise RuntimeError(error)
+    try:
+        url = make_url(database_url)
+    except ArgumentError:
+        raise RuntimeError(error) from None
+    if url.get_backend_name() != "postgresql" or not url.host:
+        raise RuntimeError(error)
 
 
 def _get_session_factory() -> tuple[sessionmaker[Session] | None, str | None]:

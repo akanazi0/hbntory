@@ -10,18 +10,18 @@ HBntory is a multi-branch inventory system. Staff use the Backoffice to manage b
 
 ## Quick start
 
-Install Docker with Docker Compose v2 and start the Docker engine. Run the commands below from the HBntory repository root. Bash is required. On Windows, use WSL with Docker integration.
+Install Docker with Docker Compose v2 and start the Docker engine. Run the commands below from the HBntory repository root.
 
-1. Put the team-provided configuration files in `ai_service/.env` and `product_mcp_server/.env`. If you received individual values, copy the matching `.env.example` files and set the values described below. The launcher creates `backoffice/.env` with a random development JWT secret if the file is missing.
-2. Start the app and initialize the local database with one command.
+1. Configure the original deployed PostgreSQL connection in `backoffice/.env` and `ai_service/.env`. Add the team-provided inference settings, external supplier settings, and JWT signing secret to the files listed below.
+2. Build and start the four HBntory services. Both the Backoffice and AI Query Service use the existing PostgreSQL deployment.
 
    ```bash
-   bash start.sh
+   docker compose up -d --build --wait
    ```
 
-3. Open [Client Web](http://localhost:8001/) or [Backoffice](http://localhost:8000/backoffice/web/login/).
+3. Open [Client Web](http://localhost:8001/) or [Backoffice](http://localhost:8010/backoffice/web/login/).
 
-If a port is already allocated, run `bash start.sh --auto-ports` and open the URLs printed by the launcher. Add `--local-catalog` if you are running the supplied catalog. To change only the Backoffice port, run `HBNTORY_BACKOFFICE_PORT=8010 bash start.sh`. The service table below shows the default ports.
+If a host port is already allocated, set the corresponding `HBNTORY_BACKOFFICE_PORT`, `HBNTORY_CLIENT_PORT`, `HBNTORY_MCP_PORT`, or `HBNTORY_AI_PORT` in the repository root `.env` and run the same Compose command. The internal service ports stay fixed. Run `docker compose ps` to see the published ports.
 
 ### Configuration
 
@@ -30,22 +30,16 @@ If a port is already allocated, run `bash start.sh --auto-ports` and open the UR
 | `ai_service/.env` | `STRATA_BASE_URL` | Team-provided OpenAI-compatible inference endpoint, including `/v1` if required by the provider. |
 | `ai_service/.env` | `STRATA_API_KEY` | Team-provided credential for that endpoint. |
 | `ai_service/.env` | `STRATA_MODEL` | Model identifier. The example uses `inkling-2-mini-sq-15`. |
-| `ai_service/.env` | `MCP_SERVER_URL` | Optional remote MCP URL, including `/mcp`. When omitted, Compose uses the local MCP container. |
-| `product_mcp_server/.env` | `PRODUCT_API_URL` | Supplier catalog base URL. For a supplier already running on the Docker host, use `http://host.docker.internal:5001`. |
+| `backoffice/.env` | `DATABASE_URL` | Private connection URL for the deployed PostgreSQL database, with permission to manage stock. |
+| `ai_service/.env` | `STOCK_DATABASE_URL` | Connection URL for the same PostgreSQL database. Use a read-only database user when available. |
+| `backoffice/.env` | `JWT_SECRET_KEY` | Private JWT signing secret. |
+| Root `.env` | `HBNTORY_MCP_SERVER_URL` | Optional remote MCP URL, including `/mcp`. Compose defaults to the bundled MCP service. |
+| `product_mcp_server/.env` | `PRODUCT_API_URL` | Base URL of the independently hosted supplier API, including its port. |
 | `product_mcp_server/.env` | `PRODUCT_API_PREFIX` | Supplier route prefix, normally `/api/v1`. |
-| `backoffice/.env` | `JWT_SECRET_KEY` | Local signing secret. The launcher creates it if `backoffice/.env` is missing. |
 
 Keep `.env` files private. Use the team network or VPN if the supplied inference, MCP, or catalog endpoints require it. URLs used by the services must be reachable from Docker containers.
 
-### Run the supplied Product API locally
-
-Place the unmodified `hbntory-products-api` asset folder next to this repository. Configure `ai_service/.env` as above and run the following command.
-
-```bash
-bash start.sh --local-catalog
-```
-
-For a different folder location, run `HBNTORY_CATALOG_DIR=/path/to/hbntory-products-api bash start.sh --local-catalog`. This mode routes Backoffice and MCP to the local supplier container and uses the local MCP server for AI tool calls. It uses the configured inference endpoint for model responses.
+The supplier API is hosted separately. Product MCP Server accesses it over HTTP using the URL in `product_mcp_server/.env`. The same URL supports product suggestions in Backoffice. Model responses use the configured inference endpoint.
 
 ## Architecture
 
@@ -55,8 +49,8 @@ For a different folder location, run `HBNTORY_CATALOG_DIR=/path/to/hbntory-produ
 | Client Web | Plain HTML, CSS, and JavaScript. Nginx serves the UI and forwards `POST /query` to the AI Query Service on the same origin. |
 | AI Query Service | FastAPI coordinates model tool calls. It reads branch locations and stock from the shared database and calls MCP for product metadata. |
 | Product MCP Server | FastMCP exposes read-only supplier catalog tools over Streamable HTTP. |
-| Supplier Product API | Supplies names, descriptions, prices, and identifiers for products. |
-| SQLite | A named Docker volume stores users, branches, and stock. Backoffice writes to it, and the AI service mounts it read-only. |
+| External Supplier Product API | Supplies names, descriptions, prices, and identifiers from a separately hosted service. |
+| Deployed PostgreSQL | Stores users, branches, and stock. Backoffice updates the inventory and AI stock tools query the same database. |
 
 ```mermaid
 flowchart TD
@@ -66,46 +60,48 @@ flowchart TD
     AI --> MCP[Product MCP Server]
     MCP --> Catalog[Supplier Product API]
     Backoffice --> Catalog
-    Backoffice --> DB[(Shared SQLite)]
+    Backoffice --> DB[(Deployed PostgreSQL)]
     AI --> DB
 ```
 
 ## Run and inspect each service
 
-After configuring the environment files, run the matching command from the repository root. Compose starts dependencies for the selected service. When using the local supplier asset, add `-f docker-compose.yml -f docker-compose.catalog.yml` after `docker compose` to keep the same catalog configuration.
+After configuring the environment files, run the matching command from the repository root. Compose starts dependencies for the selected service.
 
 | Service | Start command | Check or open |
 | --- | --- | --- |
-| Backoffice | `docker compose up -d --build --wait backoffice` | [Login](http://localhost:8000/backoffice/web/login/), [Swagger](http://localhost:8000/docs), [health](http://localhost:8000/health) |
+| Backoffice | `docker compose up -d --build --wait backoffice` | [Login](http://localhost:8010/backoffice/web/login/), [Swagger](http://localhost:8010/docs), [health](http://localhost:8010/health) |
 | Client Web | `docker compose up -d --build --wait client_web` | [Client Web](http://localhost:8001/) |
 | Product MCP Server | `docker compose up -d --build --wait product_mcp_server` | Connect a Streamable HTTP MCP client to `http://localhost:8002/mcp`. Invoke `list_products` with `limit: 1`. |
 | AI Query Service | `docker compose up -d --build --wait ai_service` | [Swagger](http://localhost:8003/docs), [health](http://localhost:8003/health), `POST /query` |
-| Supplier Product API | `docker compose -f docker-compose.yml -f docker-compose.catalog.yml up -d --build --wait external-products-api` | [Health](http://localhost:5001/health), [catalog](http://localhost:5001/api/v1/products) |
 
-Use `docker compose ps` to check service status and `docker compose logs -f ai_service product_mcp_server` to inspect query failures. Use `docker compose down` to stop the default stack and keep the database volume. For the local supplier mode, use `docker compose -f docker-compose.yml -f docker-compose.catalog.yml down`.
+Use `docker compose ps` to check service status and `docker compose logs -f ai_service product_mcp_server` to inspect query failures. Use `docker compose down` to stop the local containers. The deployed database runs separately.
 
 ## Initialize the database
 
-`start.sh` waits until Backoffice is healthy, then seeds the volume on its first launch. To initialize or restore missing sample records manually, run:
+Backoffice initializes the schema on the configured PostgreSQL connection. Stock imports are run separately against the existing deployment.
+
+To import a private supplier file, use the target branch ID and the initial quantity agreed by the team. Omit `--quantity` when each product in the input already has an inventory quantity.
 
 ```bash
-docker compose exec -T backoffice python -m app.database.seed
+docker compose exec -T backoffice python -m app.database.seed /dev/stdin \
+  --branch-id "$BRANCH_ID" --quantity "$INITIAL_QUANTITY" < "$PRIVATE_CATALOG_FILE"
 ```
 
-The sample database has a Main Branch in Riyadh and a Jeddah Branch in Jeddah. Their stock includes supplier SKUs `HB-LAP-1001`, `HB-MON-2101`, and `HB-KBD-4101`. Manual seeding adds missing rows and preserves the values of existing rows. The `hbntory-dev` Compose project uses its own database volume, so an older preview's test data stays in its original volume.
+Repeat `--branch-id` to select several existing branches. The import stores the supplier SKU as `product_id` along with `branch_id` and `quantity`. It preserves existing rows and quantities. Keep the supplier JSON outside the repository.
 
 ## Use the Backoffice
 
-Open [Backoffice login](http://localhost:8000/backoffice/web/login/) and use one of the seeded development accounts.
+Open [Backoffice login](http://localhost:8010/backoffice/web/login/) with an account provisioned for the deployment.
 
-| Role | Username | Password | What to test |
-| --- | --- | --- | --- |
-| Admin | `ADMIN` | `Admin123` | Open the users and branches sections. Create a branch and assign an employee. |
-| Branch user | `USER` | `User123` | View and adjust quantities in Main Branch. Try reducing an item below zero to check validation. |
+| Role | What to evaluate |
+| --- | --- |
+| Admin | Open users and branches. Create a branch and assign an employee. |
+| Branch user | View and adjust stock in the assigned branch. A quantity below zero is rejected. |
 
 ## Use the Client Web Interface
 
-Open [Client Web](http://localhost:8001/), enter a question, and press **Send**. For evaluation, try these questions when using the supplied catalog and seed data.
+Open [Client Web](http://localhost:8001/), enter a question, and press **Send**. For evaluation, try these questions when the external API serves the relevant SKUs and stock exists in the deployed database.
 
 - `Give me details about HB-LAP-1001.`
 - `Which branches have stock of HB-LAP-1001?`
@@ -127,7 +123,7 @@ To verify the shared database, adjust `HB-LAP-1001` in the Backoffice and repeat
 
 - FastAPI provides REST endpoints and generated Swagger documentation. Both interfaces use plain JavaScript, which keeps the development setup independent of Node.js.
 - Backoffice uses JWT authentication, hashed passwords, and server-side role checks. Branch users can manage the stock of their assigned branch.
-- SQLite in a shared named volume provides persistent storage for local evaluation. Stock rows reference supplier SKUs. The supplier remains the source of product metadata, and the database remains the source of quantities.
+- The deployed PostgreSQL database stores inventory by branch, supplier SKU, and quantity. The external supplier remains the source of product metadata.
 - The AI service uses read-only ORM tools for branch and stock queries and Streamable HTTP MCP tools for catalog lookup.
 - Questions and answers use JSON through a same-origin proxy. The interface renders each answer after it returns.
 
@@ -136,7 +132,7 @@ To verify the shared database, adjust `HB-LAP-1001` in the Backoffice and repeat
 - Model answers require a reachable inference endpoint and valid credentials. Catalog enrichment requires a reachable Product API through MCP.
 - Each chat message is sent as a separate request. Include the branch name, product name, or SKU again in follow-up questions when needed.
 - The service uses keyword-based intent detection. Unusual phrasings can require a more explicit question. Model output can vary.
-- Local development uses SQLite, loopback ports, and seeded accounts. The shipped launcher is for development and mentor evaluation.
+- The Compose services expose local loopback ports. Evaluation requires access to the team’s PostgreSQL deployment and an account provisioned there.
 
 ## Optional features implemented
 

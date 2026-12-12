@@ -16,6 +16,7 @@ from app.stock_tools import (
     get_branch_stock,
     get_product_stock_across_branches,
     list_branches,
+    require_deployed_stock_database,
 )
 
 
@@ -35,6 +36,8 @@ def _load_local_env(env_path: str = ".env") -> None:
 
 
 _load_local_env()
+if os.getenv("HBNTORY_REQUIRE_POSTGRES") == "1":
+    require_deployed_stock_database()
 
 
 def _get_strata_base_url() -> str:
