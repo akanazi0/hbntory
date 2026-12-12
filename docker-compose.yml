@@ -8,5 +8,30 @@ services:
     volumes:
       - backoffice-data:/app/data
 
+  product_mcp_server:
+    build: ./product_mcp_server
+    ports:
+      - "8002:8002"
+    env_file:
+      - ./product_mcp_server/.env
+    environment:
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8002
+      - MCP_TRANSPORT=streamable-http
+
+  ai_service:
+    build: ./ai_service
+    ports:
+      - "8003:8003"
+    env_file:
+      - ./ai_service/.env
+    environment:
+      - STOCK_DATABASE_URL=sqlite:///data/hbntory.db
+      - MCP_SERVER_URL=http://product_mcp_server:8002/mcp
+    volumes:
+      - ./backoffice/hbntory.db:/app/data/hbntory.db:ro
+    depends_on:
+      - product_mcp_server
+
 volumes:
   backoffice-data:

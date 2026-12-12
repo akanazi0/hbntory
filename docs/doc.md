@@ -12,12 +12,15 @@ Responsible for internal operations:
 - Preventing unauthorized access and negative stock quantities.
 - Providing REST API endpoints for the Backoffice frontend.
 
-### AI Query Service
-Responsible for handling customer questions:
-- Receives natural-language questions.
-- Uses an AI agents
-- Retrieves product and stock information through MCP tools.
-- Generates answers based on retrieved information.
+### AI Query Service – Supported Question Types & Endpoint
+
+- **Client Endpoint:** `POST /query` over **REST** (request/response JSON; WebSockets are not used).
+- **Supported Question Types (`question_type`):**
+  - `product_catalog`: Product catalog listings and search queries via MCP.
+  - `product_details`: Detailed product metadata and lookup by SKU/ID via MCP.
+  - `branch_stock`: Branch-specific and cross-branch stock queries via read-only ORM tools.
+  - `shopping_list`: Evaluating item availability across branches via read-only ORM tools.
+  - `unsupported`: Requests outside supported catalog/stock capabilities return a clear message without fabricating data.
 
 ### Product MCP Server
 Provides tools for the AI agent to access:
