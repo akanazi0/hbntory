@@ -2,7 +2,7 @@ import os
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from sqlalchemy import ForeignKey, String, create_engine, select
+from sqlalchemy import ForeignKey, String, create_engine, func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
@@ -147,49 +147,99 @@ def get_product_stock_across_branches(product_id: str) -> dict[str, Any]:
     }
 
 
-def get_branch_stock(branch_id: int | str) -> dict[str, Any]:
-    try:
-        parsed_branch_id = int(str(branch_id).strip())
-        if parsed_branch_id <= 0:
-            raise ValueError("branch_id must be positive")
-    except (ValueError, TypeError):
-        return {
-            "ok": False,
-            "error_code": "INVALID_BRANCH_ID",
-            "branch_id": branch_id,
-            "items": [],
-            "message": "branch_id must be a valid positive integer.",
-        }
+def get_branch_stock(
+    branch_id: int | str | None = None,
+    branch_name: str | None = None,
+) -> dict[str, Any]:
+    branch_query = select(Branch.id, Branch.name, Branch.location)
+    reference: dict[str, int | str]
+    lookup_name = None
+    if branch_id is None and branch_name is not None:
+        name = branch_name.strip() if isinstance(branch_name, str) else ""
+        if not name:
+            return {
+                "ok": False,
+                "error_code": "INVALID_BRANCH_NAME",
+                "items": [],
+                "message": "Provide a branch name or city.",
+            }
+
+        lookup_name = name.lower()
+        city = lookup_name.removesuffix(" branch").strip()
+        branch_query = branch_query.where(
+            (func.lower(func.trim(Branch.name)) == lookup_name)
+            | func.lower(func.trim(Branch.location)).in_([lookup_name, city])
+        ).order_by(Branch.id)
+        reference = {"branch_name": name}
+        label = name
+    else:
+        try:
+            parsed_branch_id = int(str(branch_id).strip())
+            if parsed_branch_id <= 0:
+                raise ValueError("branch_id must be positive")
+        except (ValueError, TypeError):
+            return {
+                "ok": False,
+                "error_code": "INVALID_BRANCH_ID",
+                "branch_id": branch_id,
+                "items": [],
+                "message": "branch_id must be a valid positive integer.",
+            }
+
+        branch_query = branch_query.where(Branch.id == parsed_branch_id)
+        reference = {"branch_id": parsed_branch_id}
+        label = str(parsed_branch_id)
 
     with _get_session() as (session, err):
         if session is None:
             return {
                 "ok": False,
                 "error_code": err,
-                "branch_id": parsed_branch_id,
+                **reference,
                 "items": [],
                 "message": "Unable to open ORM session for branch stock query.",
             }
 
         try:
-            branch = session.execute(
-                select(Branch.id, Branch.name, Branch.location).where(
-                    Branch.id == parsed_branch_id
-                )
-            ).one_or_none()
+            matches = session.execute(branch_query).all()
+            if lookup_name is not None:
+                named_matches = [
+                    match for match in matches
+                    if match.name.strip().lower() == lookup_name
+                ]
+                exact_names = [match for match in named_matches if match.name == name]
+                matches = exact_names or named_matches or matches
 
-            if branch is None:
+            if not matches:
                 return {
                     "ok": False,
                     "error_code": "BRANCH_NOT_FOUND",
-                    "branch_id": parsed_branch_id,
+                    **reference,
                     "items": [],
-                    "message": f"Branch {parsed_branch_id} was not found.",
+                    "message": f"Branch {label} was not found.",
                 }
+            if len(matches) > 1:
+                return {
+                    "ok": False,
+                    "error_code": "AMBIGUOUS_BRANCH_NAME",
+                    **reference,
+                    "items": [],
+                    "matches": [
+                        {
+                            "branch_id": row.id,
+                            "branch_name": row.name,
+                            "location": row.location,
+                        }
+                        for row in matches
+                    ],
+                    "message": "Multiple branches match. Choose a specific branch by name.",
+                }
+
+            resolved_id, resolved_name, location = matches[0]
 
             stmt = (
                 select(Stock.product_id, Stock.quantity)
-                .where(Stock.branch_id == parsed_branch_id)
+                .where(Stock.branch_id == resolved_id)
                 .order_by(Stock.product_id.asc())
             )
             rows = session.execute(stmt).all()
@@ -197,12 +247,11 @@ def get_branch_stock(branch_id: int | str) -> dict[str, Any]:
             return {
                 "ok": False,
                 "error_code": f"ORM_QUERY_ERROR: {type(exc).__name__}",
-                "branch_id": parsed_branch_id,
+                **reference,
                 "items": [],
                 "message": "Failed to query branch stock via ORM.",
             }
 
-    _, branch_name, location = branch
     items = [
         {
             "product_id": str(product_id),
@@ -213,8 +262,8 @@ def get_branch_stock(branch_id: int | str) -> dict[str, Any]:
 
     return {
         "ok": True,
-        "branch_id": parsed_branch_id,
-        "branch_name": str(branch_name),
+        "branch_id": int(resolved_id),
+        "branch_name": str(resolved_name),
         "location": str(location),
         "item_count": len(items),
         "items": items,

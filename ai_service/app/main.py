@@ -120,17 +120,21 @@ STOCK_OPENAI_TOOLS: list[dict[str, Any]] = [
         "function": {
             "name": "get_branch_stock",
             "description": (
-                "Read-only ORM tool returning all stock items and quantities for a specific branch_id."
+                "Read-only ORM tool returning stock items and quantities for one branch. "
+                "Supply its name or city, or a known numeric ID."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "branch_id": {
                         "type": "integer",
-                        "description": "Numeric branch ID.",
-                    }
+                        "description": "Use only when the numeric branch ID is known.",
+                    },
+                    "branch_name": {
+                        "type": "string",
+                        "description": "Branch name or city from the question, such as Riyadh Branch.",
+                    },
                 },
-                "required": ["branch_id"],
             },
         },
     },
@@ -283,7 +287,9 @@ def _build_system_prompt(question_type: QuestionType, tool_names: list[str]) -> 
         "2. Never invent product names, prices, descriptions, IDs, branch names, locations, or stock quantities.\n"
         "3. If a required tool returns an error or empty result, or if data is missing, "
         "state clearly that the information is unavailable from current tools.\n"
-        "4. Answer concisely, accurately, and in English."
+        "4. For stock at a named branch or city, call get_branch_stock with branch_name. "
+        "If the tool returns multiple matches, ask the user to choose from those branch names.\n"
+        "5. Answer concisely, accurately, and in English."
     )
 
 
