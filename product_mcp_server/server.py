@@ -59,12 +59,16 @@ mcp = FastMCP(
 
 
 @mcp.tool()
-async def list_products(limit: int = 20, offset: int = 0) -> dict[str, Any]:
-    """List available products from the external Product API."""
+async def list_products(
+    limit: int = 20, offset: int = 0, query: str | None = None
+) -> dict[str, Any]:
+    """List products, or search the supplier catalog by name or SKU with query."""
     params: dict[str, Any] = {
         "limit": max(1, int(limit)),
         "offset": max(0, int(offset)),
     }
+    if query and query.strip():
+        params["q"] = query.strip()
 
     result = await fetch_from_product_api("/products", params=params)
     if not result.get("ok"):

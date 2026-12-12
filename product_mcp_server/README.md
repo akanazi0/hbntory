@@ -4,8 +4,9 @@ Read-only Model Context Protocol (MCP) server acting as a bridge between the AI 
 
 ## Exposed MCP Tools
 
-1. **`list_products(limit: int = 20, offset: int = 0)`**
+1. **`list_products(limit: int = 20, offset: int = 0, query: str | None = None)`**
    - Fetches available products from the external Product API (`GET {PRODUCT_API_URL}{PRODUCT_API_PREFIX}/products`).
+   - Passes an optional name or SKU search as the supplier's `q` parameter.
    - Normalizes pagination inputs (`limit >= 1`, `offset >= 0`).
    - Returns structured data: `ok`, `count`, `products`, and pagination metadata (`limit`, `offset`, `total`).
 
