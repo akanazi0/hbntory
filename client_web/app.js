@@ -1,5 +1,5 @@
 // AI Query Service endpoint. Override by setting window.HBNTORY_API_URL before this script loads.
-const API_URL = window.HBNTORY_API_URL ?? "http://localhost:8001/query";
+const API_URL = window.HBNTORY_API_URL ?? "/query";
 
 // The agent may call several tools (Product MCP + stock) per question, so allow it time.
 const REQUEST_TIMEOUT_MS = 60000;
