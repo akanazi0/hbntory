@@ -1,5 +1,3 @@
-const SUPPLIER_API = "http://localhost:5001/api/v1";
-
 const userBadge = document.querySelector("#user-badge");
 const logoutBtn = document.querySelector("#logout-btn");
 const branchTitle = document.querySelector("#branch-title");
@@ -56,11 +54,9 @@ async function api(path, method = "GET", body = null) {
 
 async function loadCatalogSuggestions() {
   try {
-    const response = await fetch(`${SUPPLIER_API}/products?limit=100`);
-    if (!response.ok) return;
-
-    const data = await response.json();
-    const products = Array.isArray(data) ? data : (data.results || []);
+    const data = await api("/catalog/products?limit=100");
+    if (!data) return;
+    const products = Array.isArray(data) ? data : (data.results || data.products || []);
 
     catalogList.innerHTML = "";
     for (const product of products) {
@@ -72,7 +68,7 @@ async function loadCatalogSuggestions() {
       catalogList.append(option);
     }
   } catch {
-    // Supplier catalog on port 5001 is optional; user can still type any product ID
+    // The user can still enter a product ID when the catalog is unavailable.
   }
 }
 
