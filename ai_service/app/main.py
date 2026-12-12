@@ -11,12 +11,15 @@ from mcp.client.streamable_http import streamablehttp_client
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 
+<<<<<<< HEAD
 from app.stock_tools import (
     check_shopping_list,
     get_branch_stock,
     get_product_stock_across_branches,
 )
 
+=======
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
 
 def _load_local_env(env_path: str = ".env") -> None:
     path = Path(env_path)
@@ -49,11 +52,15 @@ def _get_strata_model() -> str:
 
 
 def _get_mcp_server_url() -> str:
+<<<<<<< HEAD
     return (
         os.getenv("MCP_SERVER_URL")
         or os.getenv("PRODUCT_MCP_URL")
         or "http://localhost:8002/mcp"
     ).strip()
+=======
+    return os.getenv("MCP_SERVER_URL", "http://localhost:8002/mcp").strip()
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
 
 
 def _get_max_tool_rounds() -> int:
@@ -91,6 +98,7 @@ class QueryResponse(BaseModel):
     supported: bool
     question_type: QuestionType
     answer: str
+<<<<<<< HEAD
     available_tools: list[str]
     tool_calls: list[ToolCallTrace]
 
@@ -170,6 +178,12 @@ LOCAL_STOCK_HANDLERS: dict[str, Any] = {
 }
 
 
+=======
+    available_mcp_tools: list[str]
+    tool_calls: list[ToolCallTrace]
+
+
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
 def classify_question(question: str) -> QuestionType:
     text = question.strip().lower()
 
@@ -177,8 +191,14 @@ def classify_question(question: str) -> QuestionType:
         r"\bshopping\s*list\b",
         r"\bbuy\s+all\b",
         r"\bcart\b",
+<<<<<<< HEAD
         r"\bfulfill\b",
         r"\benough\s+stock\s+for\b",
+=======
+        r"قائمة\s*(مشتريات|تسوق|منتجات)",
+        r"أغراض",
+        r"تكفي\s*(لـ|لكل)",
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
     ]
     if any(re.search(p, text) for p in shopping_patterns):
         return QuestionType.shopping_list
@@ -190,6 +210,16 @@ def classify_question(question: str) -> QuestionType:
         r"\bavailable\b",
         r"\bquantity\b",
         r"\bwhere\s+can\s+i\s+(find|get|buy)\b",
+<<<<<<< HEAD
+=======
+        r"فرع",
+        r"فروع",
+        r"مخزون",
+        r"كمية",
+        r"متوفر",
+        r"متوفرة",
+        r"أين\s*(أجد|أحصل|يتوفر)",
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
     ]
     if any(re.search(p, text) for p in stock_branch_patterns):
         return QuestionType.branch_stock
@@ -200,6 +230,13 @@ def classify_question(question: str) -> QuestionType:
         r"\bdescription\b",
         r"\bspec(s|ifications)?\b",
         r"\bproduct[_\s-]*id\b",
+<<<<<<< HEAD
+=======
+        r"تفاصيل",
+        r"سعر",
+        r"وصف",
+        r"مواصفات",
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
     ]
     if any(re.search(p, text) for p in detail_patterns):
         return QuestionType.product_details
@@ -209,6 +246,13 @@ def classify_question(question: str) -> QuestionType:
         r"\bcatalog\b",
         r"\blist\b",
         r"\bitems?\b",
+<<<<<<< HEAD
+=======
+        r"منتج",
+        r"منتجات",
+        r"كتالوج",
+        r"قائمة\s*المنتجات",
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
     ]
     if any(re.search(p, text) for p in catalog_patterns):
         return QuestionType.product_catalog
@@ -254,6 +298,7 @@ def _summarize_tool_result(content_text: str) -> tuple[str, str]:
                 return "error", f"{code}: {msg}"
             if "count" in parsed:
                 return "ok", f"Returned {parsed['count']} item(s)."
+<<<<<<< HEAD
             if "branch_count" in parsed:
                 return "ok", f"Found stock across {parsed['branch_count']} branch(es)."
             if "item_count" in parsed:
@@ -266,6 +311,10 @@ def _summarize_tool_result(content_text: str) -> tuple[str, str]:
                 )
             if "product_id" in parsed:
                 return "ok", f"Retrieved record for product '{parsed['product_id']}'."
+=======
+            if "product_id" in parsed:
+                return "ok", f"Retrieved product '{parsed['product_id']}'."
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
     except json.JSONDecodeError:
         pass
     compact = " ".join(content_text.split())
@@ -277,6 +326,7 @@ def _build_system_prompt(question_type: QuestionType, tool_names: list[str]) -> 
     return (
         "You are HBntory's read-only AI Query Service assistant.\n"
         f"Classified question category: {question_type.value}.\n"
+<<<<<<< HEAD
         f"Currently available tools: {tools_list}.\n"
         "Strict grounding rules:\n"
         "1. Rely ONLY on facts returned by tool calls during this request.\n"
@@ -366,6 +416,33 @@ async def _run_agent_loop(
     mcp_session: ClientSession | None,
     include_raw_outputs: bool,
 ) -> QueryResponse:
+=======
+        f"Currently available MCP tools: {tools_list}.\n"
+        "Strict grounding rules:\n"
+        "1. Rely ONLY on facts returned by MCP tool calls during this request.\n"
+        "2. Never invent product names, prices, descriptions, IDs, branch names, locations, or stock quantities.\n"
+        "3. If a required tool is missing from available MCP tools or returns an error/empty result, "
+        "state clearly that the information is unavailable from current tools.\n"
+        "4. Answer concisely and clearly in the same language as the user's question."
+    )
+
+
+async def run_query_service(question: str, include_raw_outputs: bool = False) -> QueryResponse:
+    question_type = classify_question(question)
+
+    if question_type == QuestionType.unsupported:
+        return QueryResponse(
+            supported=False,
+            question_type=question_type,
+            answer=(
+                "هذا النوع من الأسئلة غير مدعوم في خدمة استعلام العملاء. "
+                "يمكنني المساعدة فقط في استعلامات المنتجات، وتوفر المخزون والفروع عند توفر أدواتها."
+            ),
+            available_mcp_tools=[],
+            tool_calls=[],
+        )
+
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
     api_key = _get_strata_api_key()
     if not api_key:
         raise HTTPException(
@@ -378,6 +455,7 @@ async def _run_agent_loop(
         api_key=api_key,
     )
     model = _get_strata_model()
+<<<<<<< HEAD
     max_rounds = _get_max_tool_rounds()
     traces: list[ToolCallTrace] = []
 
@@ -457,11 +535,18 @@ async def run_query_service(question: str, include_raw_outputs: bool = False) ->
     mcp_url = _get_mcp_server_url()
     combined_tools = list(STOCK_OPENAI_TOOLS)
 
+=======
+    mcp_url = _get_mcp_server_url()
+    max_rounds = _get_max_tool_rounds()
+    traces: list[ToolCallTrace] = []
+
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
     try:
         async with streamablehttp_client(mcp_url) as (read_stream, write_stream, _):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
                 tools_response = await session.list_tools()
+<<<<<<< HEAD
                 mcp_tool_names = [tool.name for tool in tools_response.tools]
                 combined_tools.extend(_mcp_tools_to_openai_tools(tools_response.tools))
 
@@ -484,6 +569,110 @@ async def run_query_service(question: str, include_raw_outputs: bool = False) ->
             mcp_session=None,
             include_raw_outputs=include_raw_outputs,
         )
+=======
+                tool_names = [tool.name for tool in tools_response.tools]
+                openai_tools = _mcp_tools_to_openai_tools(tools_response.tools)
+
+                messages: list[dict[str, Any]] = [
+                    {
+                        "role": "system",
+                        "content": _build_system_prompt(question_type, tool_names),
+                    },
+                    {"role": "user", "content": question},
+                ]
+
+                for round_num in range(1, max_rounds + 1):
+                    response = await client.chat.completions.create(
+                        model=model,
+                        messages=messages,
+                        tools=openai_tools or None,
+                    )
+                    assistant_msg = response.choices[0].message
+                    tool_calls = assistant_msg.tool_calls or []
+
+                    if not tool_calls:
+                        return QueryResponse(
+                            supported=True,
+                            question_type=question_type,
+                            answer=assistant_msg.content or "No response generated.",
+                            available_mcp_tools=tool_names,
+                            tool_calls=traces,
+                        )
+
+                    messages.append(assistant_msg.model_dump(exclude_none=True))
+
+                    for call in tool_calls:
+                        args, parse_error = _parse_tool_arguments(call.function.arguments)
+                        if parse_error:
+                            content_text = json.dumps(
+                                {
+                                    "ok": False,
+                                    "error_code": "INVALID_TOOL_ARGUMENTS",
+                                    "message": parse_error,
+                                }
+                            )
+                            status, summary = "error", parse_error
+                        elif call.function.name not in tool_names:
+                            content_text = json.dumps(
+                                {
+                                    "ok": False,
+                                    "error_code": "TOOL_NOT_AVAILABLE",
+                                    "message": f"Tool '{call.function.name}' is not available on MCP server.",
+                                }
+                            )
+                            status, summary = "error", f"Tool '{call.function.name}' unavailable."
+                        else:
+                            try:
+                                tool_result = await session.call_tool(call.function.name, args)
+                                content_text = "\n".join(
+                                    getattr(item, "text", str(item)) for item in tool_result.content
+                                )
+                                status, summary = _summarize_tool_result(content_text)
+                            except Exception as exc:
+                                content_text = json.dumps(
+                                    {
+                                        "ok": False,
+                                        "error_code": "MCP_TOOL_EXECUTION_ERROR",
+                                        "message": str(exc),
+                                    }
+                                )
+                                status, summary = "error", str(exc)
+
+                        traces.append(
+                            ToolCallTrace(
+                                round=round_num,
+                                tool_call_id=call.id,
+                                tool_name=call.function.name,
+                                arguments=args,
+                                status=status,
+                                summary=summary,
+                                raw_output=content_text if include_raw_outputs else None,
+                            )
+                        )
+
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": call.id,
+                                "content": content_text,
+                            }
+                        )
+
+                return QueryResponse(
+                    supported=True,
+                    question_type=question_type,
+                    answer="تم الوصول إلى الحد الأقصى لجولات استدعاء الأدوات قبل إنتاج إجابة نهائية.",
+                    available_mcp_tools=tool_names,
+                    tool_calls=traces,
+                )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Failed to communicate with MCP server or model provider: {exc}",
+        ) from exc
+>>>>>>> 4f2b41a435e6a254e30dd72f5e674bd349e862a9
 
 
 app = FastAPI(title="HBntory AI Query Service", version="0.1.0")
