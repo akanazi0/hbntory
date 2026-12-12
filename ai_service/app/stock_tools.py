@@ -85,6 +85,36 @@ def _get_session() -> Iterator[tuple[Session | None, str | None]]:
         yield None, f"STOCK_DB_ERROR: {type(exc).__name__}"
 
 
+def list_branches() -> dict[str, Any]:
+    with _get_session() as (session, err):
+        if session is None:
+            return {
+                "ok": False,
+                "error_code": err,
+                "message": "Unable to open ORM session for branch lookup.",
+            }
+
+        try:
+            rows = session.execute(
+                select(Branch.id, Branch.name, Branch.location).order_by(Branch.name, Branch.id)
+            ).all()
+        except Exception as exc:
+            return {
+                "ok": False,
+                "error_code": f"ORM_QUERY_ERROR: {type(exc).__name__}",
+                "message": "Failed to look up branch locations via ORM.",
+            }
+
+    return {
+        "ok": True,
+        "count": len(rows),
+        "branches": [
+            {"branch_id": branch_id, "branch_name": name, "location": location}
+            for branch_id, name, location in rows
+        ],
+    }
+
+
 def get_product_stock_across_branches(product_id: str) -> dict[str, Any]:
     clean_id = (product_id or "").strip()
     if not clean_id:

@@ -15,6 +15,7 @@ from app.stock_tools import (
     check_shopping_list,
     get_branch_stock,
     get_product_stock_across_branches,
+    list_branches,
 )
 
 
@@ -99,6 +100,14 @@ STOCK_OPENAI_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "list_branches",
+            "description": "Look up the recorded branch names, locations, and IDs.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_product_stock_across_branches",
             "description": (
                 "Read-only ORM tool returning stock quantities for a given product_id across branches."
@@ -170,12 +179,20 @@ STOCK_OPENAI_TOOLS: list[dict[str, Any]] = [
 LOCAL_STOCK_HANDLERS: dict[str, Any] = {
     "get_product_stock_across_branches": get_product_stock_across_branches,
     "get_branch_stock": get_branch_stock,
+    "list_branches": list_branches,
     "check_shopping_list": check_shopping_list,
 }
 
 
+def _uses_arabic(text: str) -> bool:
+    return re.search(r"[\u0621-\u063a\u0641-\u064a]", text) is not None
+
+
 def classify_question(question: str) -> QuestionType:
     text = question.strip().lower()
+    if _uses_arabic(text):
+        text = re.sub(r"[ـ\u064b-\u065f\u0670]", "", text)
+        text = text.translate(str.maketrans("أإآ", "ااا"))
 
     shopping_patterns = [
         r"\bshopping\s*list\b",
@@ -183,6 +200,8 @@ def classify_question(question: str) -> QuestionType:
         r"\bcart\b",
         r"\bfulfill\b",
         r"\benough\s+stock\s+for\b",
+        r"\bقائمة\s+(?:ال)?(?:تسوق|مشتريات)\b",
+        r"\b(?:ال)?سل[ةه](?:\s+(?:ال)?(?:تسوق|مشتريات))?\b",
     ]
     if any(re.search(p, text) for p in shopping_patterns):
         return QuestionType.shopping_list
@@ -194,6 +213,9 @@ def classify_question(question: str) -> QuestionType:
         r"\bavailable\b",
         r"\bquantity\b",
         r"\bwhere\s+can\s+i\s+(find|get|buy)\b",
+        r"\bب?(?:ال)?(?:فرع|فروع)(?:كم|نا)?\b",
+        r"\b(?:ال)?(?:مخزون|مستودع|مستودعات|كمي[ةه]|كميات|متوفر[ةه]?|متاح[ةه]?|توافر|توفر|نفد)\b",
+        r"\b(?:وين|اين|فين)\s+(?:القى|القا|اجد|احصل|اشتري)\b",
     ]
     if any(re.search(p, text) for p in stock_branch_patterns):
         return QuestionType.branch_stock
@@ -204,6 +226,9 @@ def classify_question(question: str) -> QuestionType:
         r"\bdescription\b",
         r"\bspec(s|ifications)?\b",
         r"\bproduct[_\s-]*id\b",
+        r"\b(?:ال)?(?:سعر|اسعار|تفاصيل|مواصفات|وصف)\b",
+        r"\b(?:رقم|كود|رمز)\s+(?:ال)?منتج\b",
+        r"\bبكم\b",
     ]
     if any(re.search(p, text) for p in detail_patterns):
         return QuestionType.product_details
@@ -213,6 +238,7 @@ def classify_question(question: str) -> QuestionType:
         r"\bcatalog\b",
         r"\blist\b",
         r"\bitems?\b",
+        r"\b(?:ال)?(?:منتج(?:ات)?|صنف|اصناف|كتالوج|بضاع[ةه]|سلع)\b",
     ]
     if any(re.search(p, text) for p in catalog_patterns):
         return QuestionType.product_catalog
@@ -276,7 +302,9 @@ def _summarize_tool_result(content_text: str) -> tuple[str, str]:
     return "ok", compact[:140] + ("..." if len(compact) > 140 else "")
 
 
-def _build_system_prompt(question_type: QuestionType, tool_names: list[str]) -> str:
+def _build_system_prompt(
+    question_type: QuestionType, tool_names: list[str], answer_language: str
+) -> str:
     tools_list = ", ".join(tool_names) if tool_names else "none"
     return (
         "You are HBntory's read-only AI Query Service assistant.\n"
@@ -287,9 +315,13 @@ def _build_system_prompt(question_type: QuestionType, tool_names: list[str]) -> 
         "2. Never invent product names, prices, descriptions, IDs, branch names, locations, or stock quantities.\n"
         "3. If a required tool returns an error or empty result, or if data is missing, "
         "state clearly that the information is unavailable from current tools.\n"
-        "4. For stock at a named branch or city, call get_branch_stock with branch_name. "
-        "If the tool returns multiple matches, ask the user to choose from those branch names.\n"
-        "5. Answer concisely, accurately, and in English."
+        "4. For branch locations, call list_branches. If the user asks where the branch is "
+        "without naming one, show the recorded locations.\n"
+        "5. For stock at a named branch or city, call get_branch_stock with branch_name. "
+        "If the name is written in a different language from the records, use list_branches "
+        "to identify the recorded name or ID before checking stock. "
+        "If multiple branches match, ask the user to choose from those branches.\n"
+        f"6. Answer concisely and accurately in {answer_language}. Keep IDs unchanged."
     )
 
 
@@ -390,11 +422,13 @@ async def _run_agent_loop(
     local_tool_names = list(LOCAL_STOCK_HANDLERS.keys())
     all_tool_names = mcp_tool_names + [t for t in local_tool_names if t not in mcp_tool_names]
     mcp_tool_set = set(mcp_tool_names)
+    arabic = _uses_arabic(question)
+    answer_language = "Arabic" if arabic else "English"
 
     messages: list[dict[str, Any]] = [
         {
             "role": "system",
-            "content": _build_system_prompt(question_type, all_tool_names),
+            "content": _build_system_prompt(question_type, all_tool_names, answer_language),
         },
         {"role": "user", "content": question},
     ]
@@ -412,7 +446,9 @@ async def _run_agent_loop(
             return QueryResponse(
                 supported=True,
                 question_type=question_type,
-                answer=assistant_msg.content or "No response generated.",
+                answer=assistant_msg.content or (
+                    "لم يتم إنشاء رد." if arabic else "No response generated."
+                ),
                 available_tools=all_tool_names,
                 tool_calls=traces,
             )
@@ -439,7 +475,10 @@ async def _run_agent_loop(
     return QueryResponse(
         supported=True,
         question_type=question_type,
-        answer="Maximum tool-calling rounds reached before producing a final response.",
+        answer=(
+            "تم الوصول إلى الحد الأقصى لمحاولات البحث قبل الحصول على إجابة."
+            if arabic else "Maximum tool-calling rounds reached before producing a final response."
+        ),
         available_tools=all_tool_names,
         tool_calls=traces,
     )
@@ -453,7 +492,9 @@ async def run_query_service(question: str, include_raw_outputs: bool = False) ->
             supported=False,
             question_type=question_type,
             answer=(
-                "This question type is not supported by the AI Query Service. "
+                "هذا السؤال خارج نطاق مساعد المخزون. يمكنك السؤال عن المنتجات أو الفروع أو المخزون أو قائمة التسوق."
+                if _uses_arabic(question)
+                else "This question type is not supported by the AI Query Service. "
                 "Supported queries cover product catalog/details, branch stock availability, and shopping list checks."
             ),
             available_tools=[],
