@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.auth.auth_dependencies import get_current_user
@@ -48,6 +49,11 @@ async def catalog_products(limit: int = Query(default=100, ge=1, le=100)):
             return response.json()
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(status_code=502, detail="Product catalog unavailable") from exc
+
+
+@app.get("/", include_in_schema=False)
+def root_redirect():
+    return RedirectResponse(url="/backoffice/web/login/")
 
 
 app.mount("/backoffice/web", StaticFiles(directory="web", html=True), name="web")
