@@ -141,9 +141,9 @@ async function fetchAnswer(question) {
   }
 }
 
-async function handleSubmit(event) {
+async function handleSubmit(event, prompt = input.value) {
   event.preventDefault();
-  const question = input.value.trim();
+  const question = prompt.trim();
   if (!question || isLoading || isResetting) return;
 
   const turn = createTurn(question);
@@ -252,10 +252,7 @@ document.addEventListener("click", async (event) => {
   if (!button) return;
 
   if (button.dataset.question) {
-    input.value = button.dataset.question;
-    resizeInput();
-    updateButtons();
-    input.focus();
+    await handleSubmit(event, button.dataset.question);
   } else if (button.classList.contains("copy")) {
     await copyAnswer(button);
   } else if (button.id === "reset" && !isResetting) {
