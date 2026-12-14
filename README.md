@@ -79,16 +79,25 @@ Use `docker compose ps` to check service status and `docker compose logs -f ai_s
 
 ## Initialize the database
 
-Backoffice initializes the schema on the configured PostgreSQL connection. Stock imports are run separately against the existing deployment.
-
-To import a private supplier file, use the target branch ID and the initial quantity agreed by the team. Omit `--quantity` when each product in the input already has an inventory quantity.
+Backoffice creates missing tables on startup. Load the demo data with the seed script. It is idempotent, so running it again only adds what is missing.
 
 ```bash
-docker compose exec -T backoffice python -m app.database.seed /dev/stdin \
-  --branch-id "$BRANCH_ID" --quantity "$INITIAL_QUANTITY" < "$PRIVATE_CATALOG_FILE"
+docker compose exec -T \
+  -e SEED_ADMIN_PASSWORD="$ADMIN_PASSWORD" -e SEED_STAFF_PASSWORD="$STAFF_PASSWORD" \
+  backoffice python -m app.database.seed
 ```
 
-Repeat `--branch-id` to select several existing branches. The import stores the supplier SKU as `product_id` along with `branch_id` and `quantity`. It preserves existing rows and quantities. Keep the supplier JSON outside the repository.
+The seed creates:
+
+- Branches in Riyadh, Jeddah, and Dammam. An existing branch in the same city is reused.
+- An `admin` account, unless an active admin already exists, and one staff user per branch: `riyadh_staff`, `jeddah_staff`, and `dammam_staff`.
+- Stock for the 40 SKUs served by the External Product API. Only the SKU, branch, and quantity are stored.
+
+Passwords come from `SEED_ADMIN_PASSWORD` and `SEED_STAFF_PASSWORD` (8–50 characters). If one is missing, the script generates a random password and prints it once. Only bcrypt hashes are stored.
+
+Add `--remove-unknown` to delete stock rows whose `product_id` is not a Product API SKU.
+
+The demo stock covers the main evaluation scenarios. Riyadh alone can fill 3 × `HB-LAP-1001` plus 2 × `HB-MON-2101`. `HB-CAM-5101` (Jeddah) plus `HB-MIC-5201` (Dammam) needs two branches. `HB-OLD-1301`, `HB-TAB-1702`, and `HB-LGT-1801` have no stock anywhere.
 
 ## Use the Backoffice
 
