@@ -54,6 +54,11 @@ async function loadStock() {
     return;
   }
 
+  stockItems.sort((a, b) => {
+    if (a.product_id < b.product_id) return -1;
+    if (a.product_id > b.product_id) return 1;
+    return 0;
+  });
   stockList.replaceChildren(...stockItems.map(createStockRow));
 }
 
@@ -178,7 +183,9 @@ async function init() {
   }
 
   userBadge.textContent = `${user.username} · branch #${user.branch_id}`;
-  branchTitle.textContent = `Branch #${user.branch_id} Stock`;
+  if (user.branch_location) {
+    branchTitle.textContent = `${user.branch_location} Branch Stock`;
+  }
 
   await loadStock();
 }

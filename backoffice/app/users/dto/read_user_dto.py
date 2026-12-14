@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AliasPath, BaseModel, ConfigDict, Field
 
 from app.database.models import UserRole
 
@@ -18,3 +18,11 @@ class ReadUserDto(BaseModel):
     branch_id: int | None
     is_active: bool
     created_at: datetime
+
+
+class ReadCurrentUserDto(ReadUserDto):
+    """Profile data for the signed-in user."""
+
+    branch_location: str | None = Field(
+        default=None, validation_alias=AliasPath("branch", "location")
+    )

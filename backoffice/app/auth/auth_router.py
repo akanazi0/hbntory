@@ -7,7 +7,7 @@ from app.auth.auth_service import AuthService
 from app.auth.dto.read_token_dto import ReadTokenDto
 from app.database.models import User
 from app.database.session import get_db
-from app.users.dto.read_user_dto import ReadUserDto
+from app.users.dto.read_user_dto import ReadCurrentUserDto
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -30,6 +30,6 @@ def login(
     return ReadTokenDto(access_token=token)
 
 
-@router.get("/me", response_model=ReadUserDto)
+@router.get("/me", response_model=ReadCurrentUserDto)
 def me(current_user: User = Depends(get_current_user)):
     return current_user
