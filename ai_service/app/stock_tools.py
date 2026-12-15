@@ -159,6 +159,7 @@ def get_product_stock_across_branches(product_id: str) -> dict[str, Any]:
                     Stock.branch_id,
                     Branch.name,
                     Branch.location,
+                    Stock.product_id,
                     Stock.quantity,
                 )
                 .join(Branch, Branch.id == Stock.branch_id)
@@ -185,12 +186,12 @@ def get_product_stock_across_branches(product_id: str) -> dict[str, Any]:
             "location": str(location),
             "quantity": int(quantity or 0),
         }
-        for branch_id, branch_name, location, quantity in rows
+        for branch_id, branch_name, location, _, quantity in rows
     ]
 
     return {
         "ok": True,
-        "product_id": clean_id,
+        "product_id": rows[0].product_id if rows else clean_id,
         "total_quantity": sum(b["quantity"] for b in branches),
         "branch_count": len(branches),
         "branches": branches,

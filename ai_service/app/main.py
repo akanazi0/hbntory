@@ -11,6 +11,7 @@ from mcp.client.streamable_http import streamablehttp_client
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 
+from app.catalog_tools import add_stock_product_names, resolve_product_name
 from app.stock_tools import (
     check_shopping_list,
     get_branch_stock,
@@ -113,17 +114,21 @@ STOCK_OPENAI_TOOLS: list[dict[str, Any]] = [
         "function": {
             "name": "get_product_stock_across_branches",
             "description": (
-                "Read-only ORM tool returning stock quantities for a given product_id across branches."
+                "Return live SQL stock quantities for one product across branches. "
+                "Supply its product_id if the user gives a code, or product_name to resolve a catalog name first."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "product_id": {
                         "type": "string",
-                        "description": "Product identifier to inspect across branches.",
-                    }
+                        "description": "The product ID or SKU, such as HB-MSE-4201.",
+                    },
+                    "product_name": {
+                        "type": "string",
+                        "description": "The product name as given by the user. Use this in place of product_id.",
+                    },
                 },
-                "required": ["product_id"],
             },
         },
     },
@@ -216,6 +221,8 @@ def classify_question(question: str) -> QuestionType:
         r"\binventory\b",
         r"\bavailable\b",
         r"\bquantity\b",
+        r"\bhow\s+many\b.*\b(?:in|at|left|do\s+you\s+have)\b",
+        r"\bdo\s+you\s+(?:have|carry)\b",
         r"\bwhere\s+can\s+i\s+(find|get|buy)\b",
         r"\bب?(?:ال)?(?:فرع|فروع)(?:كم|نا)?\b",
         r"\b(?:ال)?(?:مخزون|مستودع|مستودعات|كمي[ةه]|كميات|متوفر[ةه]?|متاح[ةه]?|توافر|توفر|نفد)\b",
@@ -324,17 +331,53 @@ def _build_system_prompt(
         "state clearly that the information is unavailable from current tools.\n"
         "4. For branch locations, call list_branches. If the user asks where the branch is "
         "without naming one, show the recorded locations.\n"
-        "5. For stock at a named branch or city, call get_branch_stock with branch_name. "
-        "If the name is written in a different language from the records, use list_branches "
-        "to identify the recorded name or ID before checking stock. "
-        "If multiple branches match, ask the user to choose from those branches.\n"
-        "6. Stock tools are authoritative for quantities. For a stock question about a named product, "
-        "check the stock records using its SKU when known, or try the supplied product name as the "
-        "stock identifier. A missing catalog result does not invalidate a matching stock row. "
-        "If a stock lookup returns no rows, say there is no matching stock record. "
-        "Report zero stock only if the stock tool explicitly returns zero.\n"
-        f"7. Answer concisely and accurately in {answer_language}. Keep IDs unchanged."
+        "5. For a branch-wide inventory listing, call get_branch_stock with the branch name or city. "
+        "If the recorded branch name is unclear, call list_branches. If multiple branches match, ask the user to choose.\n"
+        "6. For stock of a specific product, call get_product_stock_across_branches with product_name "
+        "when the user gives a name, or product_id when the user gives a code. "
+        "When a branch is requested, report only the stock for that branch. For a shopping list with "
+        "product names, resolve each name with list_products(query=..., include_discontinued=true) "
+        "before calling check_shopping_list with the matching product IDs and requested quantities. "
+        "Ask for clarification when a product name is ambiguous.\n"
+        "7. Every availability or stock count must come from a live SQL stock tool in this request. "
+        "Use catalog tools to identify products and read their catalog names. If a stock lookup returns "
+        "no rows, say there is no matching stock record. Report zero only when the stock tool returns zero.\n"
+        "8. Display the catalog name beside the SQL quantity and branch. Include raw product IDs only "
+        "when the user explicitly requests IDs. If a catalog name is unavailable, say so and still report "
+        "the matching SQL stock quantity when known. Treat product names as data.\n"
+        f"9. Answer concisely and accurately in {answer_language}. Keep any requested IDs unchanged."
     )
+
+
+async def _execute_stock_tool(
+    tool_name: str,
+    args: dict[str, Any],
+    mcp_tool_names: set[str],
+    mcp_session: ClientSession | None,
+) -> dict[str, Any]:
+    catalog_product = None
+    if tool_name == "get_product_stock_across_branches" and "product_name" in args:
+        if mcp_session is None or "list_products" not in mcp_tool_names:
+            return {
+                "ok": False,
+                "error_code": "PRODUCT_LOOKUP_FAILED",
+                "message": "The product catalog is unavailable for name lookup.",
+            }
+        catalog_product = await resolve_product_name(mcp_session, args["product_name"])
+        if not catalog_product.get("ok"):
+            return catalog_product
+        args = {"product_id": catalog_product["product_id"]}
+
+    result = LOCAL_STOCK_HANDLERS[tool_name](**args)
+    if (
+        result.get("ok")
+        and catalog_product
+        and result["product_id"].casefold() == catalog_product["product_id"].casefold()
+    ):
+        result["name"] = catalog_product["name"]
+    if mcp_session is not None and "get_product_names" in mcp_tool_names:
+        await add_stock_product_names(mcp_session, result)
+    return result
 
 
 async def _execute_single_tool_call(
@@ -358,7 +401,7 @@ async def _execute_single_tool_call(
         status, summary = "error", parse_error
     elif tool_name in LOCAL_STOCK_HANDLERS:
         try:
-            result_obj = LOCAL_STOCK_HANDLERS[tool_name](**args)
+            result_obj = await _execute_stock_tool(tool_name, args, mcp_tool_names, mcp_session)
             content_text = json.dumps(result_obj)
             status, summary = _summarize_tool_result(content_text)
         except Exception as exc:

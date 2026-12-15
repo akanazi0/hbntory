@@ -1,6 +1,8 @@
+import asyncio
 import logging
 import os
 from typing import Any
+from urllib.parse import quote
 from mcp.server.fastmcp import FastMCP
 from client import fetch_from_product_api
 
@@ -40,15 +42,46 @@ def _extract_products_list(payload: Any) -> tuple[list[Any], dict[str, Any]]:
         return payload, {"total_count": len(payload)}
     if isinstance(payload, dict):
         pagination = {
-            key: payload[key]
+            key: value
             for key in ("count", "limit", "offset", "total")
-            if key in payload
+            if type(value := payload.get(key)) is int
         }
         for key in ("results", "products", "items", "data"):
             value = payload.get(key)
             if isinstance(value, list):
                 return value, pagination
     return [], {}
+
+
+CATALOG_FIELDS = (
+    "id", "sku", "description", "category", "brand", "supplier_id",
+    "supplier_name", "unit_price", "currency", "discontinued", "weight_kg",
+    "updated_at",
+)
+
+
+def _catalog_product(payload: Any) -> dict[str, Any] | None:
+    if not isinstance(payload, dict):
+        return None
+
+    product_id = payload.get("product_id")
+    if not isinstance(product_id, str) or not product_id.strip():
+        product_id = payload.get("sku")
+    if not isinstance(product_id, str) or not product_id.strip():
+        return None
+
+    product: dict[str, Any] = {"product_id": product_id.strip()}
+    name = payload.get("name")
+    if isinstance(name, str) and name.strip():
+        product["name"] = name.strip()
+    for field in CATALOG_FIELDS:
+        value = payload.get(field)
+        if isinstance(value, (str, int, float, bool)):
+            product[field] = value
+    tags = payload.get("tags")
+    if isinstance(tags, list):
+        product["tags"] = [tag for tag in tags if isinstance(tag, str)]
+    return product
 
 
 mcp = FastMCP(
@@ -60,7 +93,10 @@ mcp = FastMCP(
 
 @mcp.tool()
 async def list_products(
-    limit: int = 20, offset: int = 0, query: str | None = None
+    limit: int = 20,
+    offset: int = 0,
+    query: str | None = None,
+    include_discontinued: bool = False,
 ) -> dict[str, Any]:
     """List products, or search the supplier catalog by name or SKU with query."""
     params: dict[str, Any] = {
@@ -69,16 +105,19 @@ async def list_products(
     }
     if query and query.strip():
         params["q"] = query.strip()
+    if include_discontinued:
+        params["include_discontinued"] = True
 
     result = await fetch_from_product_api("/products", params=params)
     if not result.get("ok"):
         return result
 
     products, pagination = _extract_products_list(result.get("data"))
+    catalog = [product for item in products if (product := _catalog_product(item)) is not None]
     return {
         "ok": True,
-        "count": len(products),
-        "products": products,
+        "count": len(catalog),
+        "products": catalog,
         **pagination,
     }
 
@@ -94,7 +133,7 @@ async def get_product_details(product_id: str) -> dict[str, Any]:
         }
 
     cleaned_id = product_id.strip()
-    result = await fetch_from_product_api(f"/products/{cleaned_id}")
+    result = await fetch_from_product_api(f"/products/{quote(cleaned_id, safe='')}")
     if not result.get("ok"):
         error_payload = dict(result)
         if error_payload.get("error_code") == "PRODUCT_NOT_FOUND":
@@ -102,11 +141,46 @@ async def get_product_details(product_id: str) -> dict[str, Any]:
             error_payload["message"] = f"Product '{cleaned_id}' was not found in Product API."
         return error_payload
 
+    product = _catalog_product(result.get("data"))
+    if product is None:
+        return {
+            "ok": False,
+            "error_code": "INVALID_PRODUCT_API_RESPONSE",
+            "message": "Product API did not return a product ID or SKU.",
+        }
     return {
         "ok": True,
         "product_id": cleaned_id,
-        "product": result.get("data"),
+        "product": product,
     }
+
+
+@mcp.tool()
+async def get_product_names(product_ids: list[str]) -> dict[str, Any]:
+    """Look up catalog names for inventory product IDs. Returns only matched IDs and names."""
+    pending = {product_id.strip() for product_id in product_ids if product_id.strip()}
+    names: dict[str, str] = {}
+
+    if len(pending) > 1:
+        catalog = await list_products(limit=100, include_discontinued=True)
+        if not catalog.get("ok"):
+            return catalog
+        for product in catalog["products"]:
+            if product["product_id"] in pending and "name" in product:
+                names[product["product_id"]] = product["name"]
+        pending.difference_update(names)
+
+    semaphore = asyncio.Semaphore(8)
+
+    async def lookup(product_id: str) -> None:
+        async with semaphore:
+            result = await get_product_details(product_id)
+        product = result.get("product")
+        if product and product["product_id"].casefold() == product_id.casefold() and "name" in product:
+            names[product_id] = product["name"]
+
+    await asyncio.gather(*(lookup(product_id) for product_id in pending))
+    return {"ok": True, "names": names}
 
 
 if __name__ == "__main__":
