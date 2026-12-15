@@ -27,21 +27,6 @@
 
       <section class="panel">
         <h2 id="inventory-heading">Current Inventory</h2>
-        <form id="add-form" class="inline-form">
-          <div class="field">
-            <label for="product-input">Product ID / SKU</label>
-            <input id="product-input" list="catalog-list" required>
-            <datalist id="catalog-list"></datalist>
-          </div>
-
-          <div class="field quantity">
-            <label for="quantity-input">Quantity</label>
-            <input id="quantity-input" type="number" min="1" value="1" required>
-          </div>
-
-          <button class="primary-btn" type="submit">+ Add stock</button>
-        </form>
-
         <div class="table-scroll" tabindex="0" role="region" aria-labelledby="inventory-heading">
           <table>
             <thead>

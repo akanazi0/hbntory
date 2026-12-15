@@ -2,14 +2,7 @@ const userBadge = document.querySelector("#user-badge");
 const logoutBtn = document.querySelector("#logout-btn");
 const branchTitle = document.querySelector("#branch-title");
 const errorBox = document.querySelector("#error-box");
-const addForm = document.querySelector("#add-form");
-const productInput = document.querySelector("#product-input");
-const catalogList = document.querySelector("#catalog-list");
-const quantityInput = document.querySelector("#quantity-input");
 const stockList = document.querySelector("#stock-list");
-
-let currentUser = null;
-let stockItems = [];
 
 function showError(message) {
   errorBox.textContent = message;
@@ -52,116 +45,126 @@ async function api(path, method = "GET", body = null) {
   return data;
 }
 
-async function loadCatalogSuggestions() {
-  try {
-    const data = await api("/catalog/products?limit=100");
-    if (!data) return;
-    const products = Array.isArray(data) ? data : (data.results || data.products || []);
-
-    catalogList.innerHTML = "";
-    for (const product of products) {
-      const option = document.createElement("option");
-      option.value = product.sku || String(product.id);
-      if (product.name) {
-        option.label = product.name;
-      }
-      catalogList.append(option);
-    }
-  } catch {
-    // The user can still enter a product ID when the catalog is unavailable.
-  }
-}
-
 async function loadStock() {
-  const data = await api("/stock");
-  if (!data) return;
-
-  stockItems = data;
-  renderTable();
-}
-
-async function updateStock(id, change) {
-  showError("");
-  try {
-    await api(`/stock/${id}`, "PATCH", { change });
-    await loadStock();
-  } catch (error) {
-    showError(error.message);
-  }
-}
-
-async function removeStock(id) {
-  if (!confirm("Remove this product from branch stock?")) return;
-
-  showError("");
-  try {
-    await api(`/stock/${id}`, "DELETE");
-    await loadStock();
-  } catch (error) {
-    showError(error.message);
-  }
-}
-
-function renderTable() {
-  stockList.innerHTML = "";
+  const stockItems = await api("/stock");
+  if (!stockItems) return;
 
   if (stockItems.length === 0) {
-    stockList.innerHTML = '<tr><td colspan="3">No products in this branch yet.</td></tr>';
+    showEmptyStock();
     return;
   }
 
-  for (const item of stockItems) {
-    const row = document.createElement("tr");
-    row.innerHTML = `
-      <td></td>
-      <td></td>
-      <td class="action-group">
-        <button type="button" class="small-btn">-1</button>
-        <button type="button" class="small-btn">+1</button>
-        <button type="button" class="small-btn danger-btn">Remove</button>
-      </td>
-    `;
-
-    row.cells[0].textContent = item.product_id;
-    row.cells[1].textContent = item.quantity;
-
-    const [minusBtn, plusBtn, removeBtn] = row.querySelectorAll("button");
-    minusBtn.disabled = item.quantity === 0;
-    minusBtn.onclick = () => updateStock(item.id, -1);
-    plusBtn.onclick = () => updateStock(item.id, 1);
-    removeBtn.onclick = () => removeStock(item.id);
-
-    stockList.append(row);
-  }
+  stockList.replaceChildren(...stockItems.map(createStockRow));
 }
 
-addForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  showError("");
+function showEmptyStock() {
+  stockList.innerHTML = '<tr><td colspan="3">No products in this branch yet.</td></tr>';
+}
 
-  const productId = productInput.value.trim();
-  const quantity = Number(quantityInput.value);
-  if (!productId) return;
+function createStockRow(item) {
+  const row = document.createElement("tr");
+  row.innerHTML = `
+    <td></td>
+    <td>
+      <div class="quantity-control">
+        <button type="button" class="small-btn" aria-label="Decrease quantity">−</button>
+        <input type="number" min="0" step="1" required inputmode="numeric">
+        <button type="button" class="small-btn" aria-label="Increase quantity">+</button>
+      </div>
+    </td>
+    <td class="action-group">
+      <button type="button" class="small-btn danger-btn">Remove</button>
+    </td>
+  `;
 
-  try {
-    const existing = stockItems.find((item) => item.product_id === productId);
-    if (existing) {
-      await api(`/stock/${existing.id}`, "PATCH", { change: quantity });
-    } else {
-      await api("/stock", "POST", {
-        branch_id: currentUser.branch_id,
-        product_id: productId,
-        quantity,
-      });
+  const input = row.querySelector("input");
+  const [minusBtn, plusBtn, removeBtn] = row.querySelectorAll("button");
+  let savedQuantity = item.quantity;
+  let saving = false;
+
+  row.cells[0].textContent = item.product_id;
+  input.setAttribute("aria-label", `Quantity for ${item.product_id}`);
+  input.value = savedQuantity;
+
+  function updateControls() {
+    input.readOnly = saving;
+    minusBtn.disabled = saving || input.valueAsNumber === 0;
+    plusBtn.disabled = saving;
+    removeBtn.disabled = saving;
+  }
+
+  async function saveQuantity(adjustment = 0) {
+    if (saving) return;
+
+    const quantity = input.valueAsNumber + adjustment;
+    if (!input.validity.valid || !Number.isSafeInteger(quantity) || quantity < 0) {
+      showError("Enter a whole number of 0 or more.");
+      input.value = savedQuantity;
+      updateControls();
+      return;
     }
 
-    productInput.value = "";
-    quantityInput.value = 1;
-    await loadStock();
-  } catch (error) {
-    showError(error.message);
+    const change = quantity - savedQuantity;
+    if (change === 0) {
+      input.value = savedQuantity;
+      updateControls();
+      return;
+    }
+
+    showError("");
+    saving = true;
+    updateControls();
+    try {
+      const stock = await api(`/stock/${item.id}`, "PATCH", { change });
+      if (stock) savedQuantity = stock.quantity;
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      input.value = savedQuantity;
+      saving = false;
+      updateControls();
+    }
   }
-});
+
+  input.addEventListener("input", updateControls);
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    saveQuantity();
+  });
+  row.addEventListener("focusout", (event) => {
+    if (!row.contains(event.relatedTarget)) saveQuantity();
+  });
+  row.addEventListener("pointerdown", (event) => {
+    // Keep a click on a row button from saving the draft before the click runs.
+    if (document.activeElement === input && event.target.closest("button")) {
+      event.preventDefault();
+    }
+  });
+  minusBtn.onclick = () => saveQuantity(-1);
+  plusBtn.onclick = () => saveQuantity(1);
+  removeBtn.onclick = async () => {
+    if (saving || !confirm("Remove this product from branch stock?")) return;
+
+    showError("");
+    saving = true;
+    updateControls();
+    try {
+      if (await api(`/stock/${item.id}`, "DELETE")) {
+        row.remove();
+        if (stockList.rows.length === 0) showEmptyStock();
+      }
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      saving = false;
+      updateControls();
+    }
+  };
+
+  updateControls();
+  return row;
+}
 
 logoutBtn.addEventListener("click", signOut);
 
@@ -174,12 +177,10 @@ async function init() {
     return;
   }
 
-  currentUser = user;
   userBadge.textContent = `${user.username} · branch #${user.branch_id}`;
   branchTitle.textContent = `Branch #${user.branch_id} Stock`;
 
   await loadStock();
-  loadCatalogSuggestions();
 }
 
 init();

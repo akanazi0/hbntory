@@ -514,23 +514,6 @@ dialog form button {
   margin-top: 0.25rem;
 }
 
-.inline-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.65rem;
-  margin-top: 0.65rem;
-}
-
-.inline-form .field {
-  flex: 1 1 8rem;
-  min-width: 0;
-}
-
-.inline-form .quantity {
-  flex: 0 1 6rem;
-}
-
 .field label {
   display: block;
   margin-bottom: 0.25rem;
@@ -694,16 +677,28 @@ tbody tr:last-child td {
   background: var(--out-bg);
 }
 
-@media (max-width: 560px) {
-  .inline-form .field {
-    flex-basis: 100%;
-  }
+.quantity-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
 
-  .inline-form .quantity {
-    flex-basis: 6rem;
-  }
+.quantity-control .small-btn {
+  min-width: 2rem;
+  padding-inline: 0.4rem;
+  margin: 0;
+}
 
-  .inline-form .primary-btn {
-    flex-grow: 1;
-  }
+.quantity-control input {
+  width: 5rem;
+  padding-inline: 0.3rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+
+.quantity-control input::-webkit-inner-spin-button,
+.quantity-control input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
