@@ -5,7 +5,7 @@ os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-pytest-only-32b"
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -20,6 +20,11 @@ engine = create_engine(
     poolclass=StaticPool,
 )
 TestingSession = sessionmaker(bind=engine, autoflush=False)
+
+
+@event.listens_for(engine, "connect")
+def enable_foreign_keys(connection, _):
+    connection.execute("PRAGMA foreign_keys=ON")
 
 
 @pytest.fixture
