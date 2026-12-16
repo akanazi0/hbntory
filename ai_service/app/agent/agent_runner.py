@@ -6,17 +6,17 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 from openai import AsyncOpenAI
 
-from hbntory.ai_service.app.tools.catalog_tools import add_stock_product_names, resolve_product_name
-from hbntory.ai_service.app.agent.classifier_prompt import build_system_prompt, classify_question, uses_arabic
-from hbntory.ai_service.app.agent.config import (
+from app.tools.catalog_tools import add_stock_product_names, resolve_product_name
+from app.agent.classifier_prompt import build_system_prompt, classify_question, uses_arabic
+from app.agent.config import (
     get_max_tool_rounds,
     get_mcp_server_url,
     get_strata_api_key,
     get_strata_base_url,
     get_strata_model,
 )
-from hbntory.ai_service.app.agent.schemas import QueryResponse, QuestionType, ToolCallTrace
-from hbntory.ai_service.app.agent.tool_registry import (
+from app.agent.schemas import QueryResponse, QuestionType, ToolCallTrace
+from app.agent.tool_registry import (
     LOCAL_STOCK_HANDLERS,
     STOCK_OPENAI_TOOLS,
     mcp_tools_to_openai_tools,

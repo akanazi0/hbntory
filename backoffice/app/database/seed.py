@@ -1,13 +1,16 @@
+import os
+import secrets
 import sys
 
 from sqlalchemy import delete, func, select
 
-from app.core.config import settings
 from app.core.security import hash_password
 from app.database.models import Base, Branch, Stock, User, UserRole
 from app.database.session import SessionLocal, engine
 
 CITIES = ["Riyadh", "Jeddah", "Dammam"]
+
+STAFF = {"riyadh_staff": "Riyadh", "jeddah_staff": "Jeddah", "dammam_staff": "Dammam"}
 
 STOCK = {
     "HB-LAP-1001": (12, 5, 0),
@@ -54,15 +57,17 @@ STOCK = {
 
 
 def get_password(name):
-    password = getattr(settings, name)
-    if not password:
-        sys.exit(f"Missing {name}. Add it to backoffice/.env.")
+    password = os.getenv(name)
+    if password is None:
+        return secrets.token_urlsafe(12)
+    if not 8 <= len(password) <= 50:
+        sys.exit(f"{name} must be 8-50 characters.")
     return password
 
 
 def main():
-    admin_password = get_password("ADMIN_PASSWORD")
-    user_password = get_password("USER_PASSWORD")
+    admin_password = get_password("SEED_ADMIN_PASSWORD")
+    staff_password = get_password("SEED_STAFF_PASSWORD")
     Base.metadata.create_all(engine)
 
     with SessionLocal.begin() as db:
@@ -77,20 +82,20 @@ def main():
                 db.flush()
             branches[city] = branch
 
-        users = [
-            ("ADMIN", admin_password, UserRole.admin, None),
-            ("USER", user_password, UserRole.user, branches["Riyadh"].id),
-        ]
         created = []
-        for username, password, role, branch_id in users:
+        if not db.scalar(select(User).where(User.role == UserRole.admin, User.is_active)):
+            db.add(User(username="admin", password_hash=hash_password(admin_password), role=UserRole.admin))
+            created.append(("admin", admin_password))
+
+        for username, city in STAFF.items():
             if not db.scalar(select(User).where(User.username == username)):
                 db.add(User(
                     username=username,
-                    password_hash=hash_password(password),
-                    role=role,
-                    branch_id=branch_id,
+                    password_hash=hash_password(staff_password),
+                    role=UserRole.user,
+                    branch_id=branches[city].id,
                 ))
-                created.append(username)
+                created.append((username, staff_password))
 
         removed = 0
         if "--remove-unknown" in sys.argv:
@@ -106,7 +111,8 @@ def main():
                     inserted += 1
 
     print(f"Stock: {inserted} inserted, {removed} removed")
-    print(f"Users created: {', '.join(created) or 'none'}")
+    for username, password in created:
+        print(f"Created {username} / {password}")
 
 
 if __name__ == "__main__":

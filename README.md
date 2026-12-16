@@ -39,7 +39,7 @@ If a host port is already allocated, set the corresponding `HBNTORY_BACKOFFICE_P
 
 Keep `.env` files private. Use the team network or VPN if the supplied inference, MCP, or catalog endpoints require it. URLs used by the services must be reachable from Docker containers.
 
-The supplier API is hosted separately. Product MCP Server accesses it over HTTP using the URL in `product_mcp_server/.env`. The same URL supports product suggestions in Backoffice. Model responses use the configured inference endpoint.
+The supplier API is hosted separately. Product MCP Server is the only service that accesses it, over HTTP using the URL in `product_mcp_server/.env`. Backoffice does not connect to the supplier API. Model responses use the configured inference endpoint.
 
 ## Architecture
 
@@ -59,7 +59,6 @@ flowchart TD
     AI --> Model[Inference Endpoint]
     AI --> MCP[Product MCP Server]
     MCP --> Catalog[Supplier Product API]
-    Backoffice --> Catalog
     Backoffice --> DB[(Deployed PostgreSQL)]
     AI --> DB
 ```
