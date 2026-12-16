@@ -1,11 +1,11 @@
-﻿import os
+import os
 
 from fastapi import FastAPI
 
-from hbntory.ai_service.app.agent.agent_runner import run_query_service
-from hbntory.ai_service.app.agent.config import load_local_env
-from hbntory.ai_service.app.agent.schemas import QueryRequest, QueryResponse
-from hbntory.ai_service.app.tools.stock_tools import require_deployed_stock_database
+from app.agent.agent_runner import run_query_service
+from app.agent.config import load_local_env
+from app.agent.schemas import QueryRequest, QueryResponse
+from app.tools.stock_tools import require_deployed_stock_database
 
 load_local_env()
 if os.getenv("HBNTORY_REQUIRE_POSTGRES") == "1":

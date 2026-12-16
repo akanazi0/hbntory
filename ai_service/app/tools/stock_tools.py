@@ -2,7 +2,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
-from hbntory.ai_service.app.tools.db import Branch, Stock, get_session, require_deployed_stock_database
+from app.tools.db import Branch, Stock, get_session, require_deployed_stock_database
 
 __all__ = [
     "check_shopping_list",

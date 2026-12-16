@@ -1,6 +1,6 @@
 import re
 
-from hbntory.ai_service.app.agent.schemas import QuestionType
+from app.agent.schemas import QuestionType
 
 
 def uses_arabic(text: str) -> bool:

@@ -3,7 +3,7 @@ from typing import Any
 
 from mcp import ClientSession
 
-from hbntory.ai_service.app.tools.catalog_client import call_catalog_tool
+from app.tools.catalog_client import call_catalog_tool
 
 
 def iter_stock_products(value: Any) -> Iterator[dict[str, Any]]:

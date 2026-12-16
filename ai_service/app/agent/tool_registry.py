@@ -1,7 +1,7 @@
 import json
 from typing import Any
 
-from hbntory.ai_service.app.tools.stock_tools import (
+from app.tools.stock_tools import (
     check_shopping_list,
     get_branch_stock,
     get_product_stock_across_branches,
