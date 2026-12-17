@@ -33,7 +33,7 @@ body {
   padding: 0.5rem;
   background: var(--surface);
   color: var(--text);
-  font-family: "Thmanyah Serif Text", serif;
+  font-family: system-ui, sans-serif;
   line-height: 1.65;
   font-weight: 300;
 }
@@ -45,8 +45,13 @@ strong {
 }
 
 h1,
-h2,
+h2 {
+  font-family: "Thmanyah Serif Text", serif;
+  font-weight: 700;
+}
+
 .brand strong {
+  font-family: "Thmanyah Serif Text", serif;
   font-weight: 700;
 }
 
