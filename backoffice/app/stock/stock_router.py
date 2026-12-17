@@ -9,7 +9,9 @@ from app.stock.dto.read_stock_dto import ReadStockDto
 from app.stock.dto.update_stock_dto import UpdateStockDto
 from app.stock.stock_service import StockService
 
-router = APIRouter(prefix="/stock", tags=["stock"])
+router = APIRouter(
+    prefix="/stock", tags=["stock"], dependencies=[Depends(require_user)]
+)
 
 
 def get_service(db: Session = Depends(get_db)) -> StockService:
@@ -20,7 +22,7 @@ def get_service(db: Session = Depends(get_db)) -> StockService:
 @router.post("", response_model=ReadStockDto, status_code=201)
 def create_stock(
     data: CreateStockDto,
-    current_user: User = Depends(require_user),
+    current_user: User = Depends(get_current_user),
     service=Depends(get_service),
 ):
     """Add a product to the user's branch."""
@@ -31,7 +33,7 @@ def create_stock(
 def update_stock(
     stock_id: int,
     data: UpdateStockDto,
-    current_user: User = Depends(require_user),
+    current_user: User = Depends(get_current_user),
     service=Depends(get_service),
 ):
     """Add to or remove from a stock quantity."""
@@ -41,7 +43,7 @@ def update_stock(
 @router.delete("/{stock_id}", response_model=ReadStockDto)
 def delete_stock(
     stock_id: int,
-    current_user: User = Depends(require_user),
+    current_user: User = Depends(get_current_user),
     service=Depends(get_service),
 ):
     """Delete a stock row."""

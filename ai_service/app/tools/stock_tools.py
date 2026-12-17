@@ -1,109 +1,20 @@
-import os
-from contextlib import contextmanager
-from typing import Any, Iterator
+from typing import Any
 
-from sqlalchemy import ForeignKey, String, create_engine, func, select
-from sqlalchemy.engine import Engine, make_url
-from sqlalchemy.exc import ArgumentError
-from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+from sqlalchemy import func, select
 
-try:
-    from app.database.models import Branch, Stock  # type: ignore[no-redef]
-except ImportError:
+from app.tools.db import Branch, Stock, get_session, require_deployed_stock_database
 
-    class _Base(DeclarativeBase):
-        pass
-
-    class Branch(_Base):  # type: ignore[no-redef]
-        __tablename__ = "branches"
-
-        id: Mapped[int] = mapped_column(primary_key=True)
-        name: Mapped[str] = mapped_column(String(100), unique=True)
-        location: Mapped[str] = mapped_column(String(255))
-
-    class Stock(_Base):  # type: ignore[no-redef]
-        __tablename__ = "stock"
-
-        id: Mapped[int] = mapped_column(primary_key=True)
-        branch_id: Mapped[int] = mapped_column(ForeignKey("branches.id"))
-        product_id: Mapped[str] = mapped_column(String(64))
-        quantity: Mapped[int] = mapped_column(default=0)
-
-
-_ENGINE: Engine | None = None
-_ENGINE_URL: str | None = None
-_SESSION_FACTORY: sessionmaker[Session] | None = None
-
-
-def _get_database_url() -> str | None:
-    url = (
-        os.getenv("STOCK_DATABASE_URL")
-        or os.getenv("BACKOFFICE_DATABASE_URL")
-        or os.getenv("DATABASE_URL")
-    )
-    if url and url.startswith("postgres://"):
-        return url.replace("postgres://", "postgresql://", 1)
-    return url
-
-
-def require_deployed_stock_database() -> None:
-    error = "Set STOCK_DATABASE_URL to the deployed PostgreSQL URL in ai_service/.env."
-    database_url = _get_database_url()
-    if not database_url:
-        raise RuntimeError(error)
-    try:
-        url = make_url(database_url)
-    except ArgumentError:
-        raise RuntimeError(error) from None
-    if url.get_backend_name() != "postgresql" or not url.host:
-        raise RuntimeError(error)
-
-
-def _get_session_factory() -> tuple[sessionmaker[Session] | None, str | None]:
-    global _ENGINE, _ENGINE_URL, _SESSION_FACTORY
-
-    db_url = _get_database_url()
-    if not db_url:
-        return None, "STOCK_DB_NOT_CONFIGURED"
-
-    if _SESSION_FACTORY is None or _ENGINE_URL != db_url:
-        if _ENGINE is not None:
-            _ENGINE.dispose()
-        connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
-        engine = create_engine(
-            db_url,
-            connect_args=connect_args,
-            pool_pre_ping=True,
-            future=True,
-        )
-        _ENGINE = engine
-        _ENGINE_URL = db_url
-        _SESSION_FACTORY = sessionmaker(
-            bind=engine,
-            autoflush=False,
-            autocommit=False,
-            future=True,
-        )
-
-    return _SESSION_FACTORY, None
-
-
-@contextmanager
-def _get_session() -> Iterator[tuple[Session | None, str | None]]:
-    factory, err = _get_session_factory()
-    if factory is None:
-        yield None, err
-        return
-
-    try:
-        with factory() as session:
-            yield session, None
-    except Exception as exc:
-        yield None, f"STOCK_DB_ERROR: {type(exc).__name__}"
+__all__ = [
+    "check_shopping_list",
+    "get_branch_stock",
+    "get_product_stock_across_branches",
+    "list_branches",
+    "require_deployed_stock_database",
+]
 
 
 def list_branches() -> dict[str, Any]:
-    with _get_session() as (session, err):
+    with get_session() as (session, err):
         if session is None:
             return {
                 "ok": False,
@@ -143,7 +54,7 @@ def get_product_stock_across_branches(product_id: str) -> dict[str, Any]:
             "message": "product_id is required.",
         }
 
-    with _get_session() as (session, err):
+    with get_session() as (session, err):
         if session is None:
             return {
                 "ok": False,
@@ -159,6 +70,7 @@ def get_product_stock_across_branches(product_id: str) -> dict[str, Any]:
                     Stock.branch_id,
                     Branch.name,
                     Branch.location,
+                    Stock.product_id,
                     Stock.quantity,
                 )
                 .join(Branch, Branch.id == Stock.branch_id)
@@ -185,12 +97,12 @@ def get_product_stock_across_branches(product_id: str) -> dict[str, Any]:
             "location": str(location),
             "quantity": int(quantity or 0),
         }
-        for branch_id, branch_name, location, quantity in rows
+        for branch_id, branch_name, location, _, quantity in rows
     ]
 
     return {
         "ok": True,
-        "product_id": clean_id,
+        "product_id": rows[0].product_id if rows else clean_id,
         "total_quantity": sum(b["quantity"] for b in branches),
         "branch_count": len(branches),
         "branches": branches,
@@ -240,7 +152,7 @@ def get_branch_stock(
         reference = {"branch_id": parsed_branch_id}
         label = str(parsed_branch_id)
 
-    with _get_session() as (session, err):
+    with get_session() as (session, err):
         if session is None:
             return {
                 "ok": False,
@@ -352,7 +264,7 @@ def check_shopping_list(items: list[dict[str, Any]]) -> dict[str, Any]:
             }
         required[pid] = required.get(pid, 0) + qty
 
-    with _get_session() as (session, err):
+    with get_session() as (session, err):
         if session is None:
             return {
                 "ok": False,

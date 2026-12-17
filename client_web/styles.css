@@ -1,24 +1,18 @@
 :root {
-  /* Base — Cobalt desk */
   --bg:             #F4F6FA;
   --surface:        #FFFFFF;
   --surface-sunken: #E9EEF6;
   --border:         #D5DFEC;
   --border-strong:  #8796AD;
 
-  /* Text */
   --text:           #152033;
   --text-muted:     #55637A;
 
-  /* Accent */
   --accent:         #1749B8;
   --accent-hover:   #123A94;
   --on-accent:      #FFFFFF;
   --accent-soft:    #E3EBFA;
 
-  /* Stock status */
-  --ok:  #1E6B38;  --ok-bg:  #DCEEE3;
-  --low: #8A5800;  --low-bg: #F3EAD8;
   --out: #B3261E;  --out-bg: #F6E1E1;
 }
 
@@ -34,7 +28,6 @@ h1, h2, p, ul {
   display: none;
 }
 
-/* Full white outer frame & Light/Slim (300) weight for body text */
 body {
   margin: 0;
   padding: 0.5rem;
@@ -53,7 +46,6 @@ strong {
   font: inherit;
 }
 
-/* Bold (700) strictly for main headings */
 h1,
 h2,
 .brand strong {
@@ -86,7 +78,6 @@ main {
   background: var(--bg);
 }
 
-/* Unified centered width across header, welcome, thread, and composer */
 header,
 .welcome,
 #thread,
@@ -134,7 +125,6 @@ dialog form button {
   font-size: 0.875rem;
 }
 
-/* Primary (accent) buttons */
 header button,
 #composer button,
 #reset {
@@ -225,7 +215,6 @@ article {
   animation: slideUp 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* User chat bubble on the far right */
 .user {
   justify-self: right;
   max-width: min(82%, 40rem);
@@ -239,11 +228,9 @@ article {
   white-space: pre-wrap;
 }
 
-/* Assistant reply on the far left */
 .reply {
   justify-self: left;
   max-width: min(88%, 46rem);
-  /* Physical left on purpose: the reply line stays on the left even when the text is RTL. */
   padding-left: 1rem;
   border-left: 2px solid var(--border-strong);
 }

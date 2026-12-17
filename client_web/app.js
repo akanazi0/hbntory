@@ -1,7 +1,5 @@
-// AI Query Service endpoint. Override by setting window.HBNTORY_API_URL before this script loads.
 const API_URL = window.HBNTORY_API_URL ?? "/query";
 
-// The agent may call several tools (Product MCP + stock) per question, so allow it time.
 const REQUEST_TIMEOUT_MS = 60000;
 
 const ERROR_MESSAGES = {
@@ -44,7 +42,6 @@ function scrollToBottom(element) {
 
 const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
 
-// Single place that honors prefers-reduced-motion for every JS animation.
 function animate(element, frames, duration, easing = EASE_OUT) {
   return element.animate(frames, { duration: allowMotion ? duration : 0, easing }).finished;
 }
@@ -122,15 +119,14 @@ async function fetchAnswer(question) {
         signal: activeRequest.signal,
       });
     } catch (error) {
-      // Abort reasons ("timeout" / "reset") pass through; anything else is a network failure.
       throw typeof error === "string" ? error : "network";
     }
 
     if (!response.ok) throw "server";
 
     const data = await response.json().catch((error) => {
-      if (typeof error === "string") throw error; // aborted while reading the body
-      return null; // not JSON
+      if (typeof error === "string") throw error;
+      return null;
     });
     if (typeof data?.answer !== "string" || !data.answer.trim()) throw "server";
 

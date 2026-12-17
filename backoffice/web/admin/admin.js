@@ -1,4 +1,3 @@
-const userBadge = document.querySelector("#user-badge");
 const logoutBtn = document.querySelector("#logout-btn");
 const errorBox = document.querySelector("#error-box");
 const successBox = document.querySelector("#success-box");
@@ -131,7 +130,6 @@ function renderUsersTable() {
       continue;
     }
 
-    // Branch selector for moving staff between branches
     const select = document.createElement("select");
     for (const branch of branches) {
       const option = document.createElement("option");
@@ -143,7 +141,6 @@ function renderUsersTable() {
     select.onchange = () => updateUser(user.id, { branch_id: Number(select.value) });
     row.cells[2].append(select);
 
-    // Password reset and delete buttons
     const passBtn = document.createElement("button");
     passBtn.type = "button";
     passBtn.className = "small-btn";
@@ -342,7 +339,6 @@ async function init() {
     return;
   }
 
-  userBadge.textContent = `${user.username} · admin`;
   await loadData();
 }
 

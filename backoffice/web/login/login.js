@@ -32,7 +32,8 @@ async function requestToken(username, password) {
 
   const data = await readJsonSafely(response);
   if (!response.ok) {
-    throw new Error(data.detail || "Invalid username or password");
+    const detail = Array.isArray(data?.detail) ? data.detail[0]?.msg : data?.detail;
+    throw new Error(typeof detail === "string" ? detail : "Invalid username or password");
   }
 
   return data.access_token;
@@ -47,7 +48,8 @@ async function getCurrentUser(token) {
 
   const data = await readJsonSafely(response);
   if (!response.ok) {
-    throw new Error(data.detail || "Could not load user profile");
+    const detail = Array.isArray(data?.detail) ? data.detail[0]?.msg : data?.detail;
+    throw new Error(typeof detail === "string" ? detail : "Could not load user profile");
   }
 
   return data;
