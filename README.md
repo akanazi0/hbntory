@@ -98,6 +98,16 @@ Add `--remove-unknown` to delete stock rows whose `product_id` is not a Product 
 
 The demo stock covers the main evaluation scenarios. Riyadh alone can fill 3 × `HB-LAP-1001` plus 2 × `HB-MON-2101`. `HB-CAM-5101` (Jeddah) plus `HB-MIC-5201` (Dammam) needs two branches. `HB-OLD-1301`, `HB-TAB-1702`, and `HB-LGT-1801` have no stock anywhere.
 
+## Run the Backoffice tests
+
+```bash
+cd backoffice
+pip install -r requirements.txt pytest
+pytest
+```
+
+The tests use a temporary in-memory SQLite database, so they do not touch the real database.
+
 ## Use the Backoffice
 
 Open [Backoffice login](http://localhost:8010/backoffice/web/login/) with an account provisioned for the deployment.
