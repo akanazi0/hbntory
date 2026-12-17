@@ -1,4 +1,3 @@
-const userBadge = document.querySelector("#user-badge");
 const logoutBtn = document.querySelector("#logout-btn");
 const branchTitle = document.querySelector("#branch-title");
 const errorBox = document.querySelector("#error-box");
@@ -39,7 +38,8 @@ async function api(path, method = "GET", body = null) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.detail || "Request failed");
+    const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+    throw new Error(detail || "Request failed");
   }
 
   return data;
@@ -141,7 +141,6 @@ function createStockRow(item) {
     if (!row.contains(event.relatedTarget)) saveQuantity();
   });
   row.addEventListener("pointerdown", (event) => {
-    // Keep a click on a row button from saving the draft before the click runs.
     if (document.activeElement === input && event.target.closest("button")) {
       event.preventDefault();
     }
@@ -182,7 +181,6 @@ async function init() {
     return;
   }
 
-  userBadge.textContent = `${user.username} · branch #${user.branch_id}`;
   if (user.branch_location) {
     branchTitle.textContent = `${user.branch_location} Branch Stock`;
   }
