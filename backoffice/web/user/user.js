@@ -188,4 +188,4 @@ async function init() {
   await loadStock();
 }
 
-init();
+init().catch((error) => showError(error.message));
