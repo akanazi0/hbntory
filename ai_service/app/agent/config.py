@@ -16,9 +16,8 @@ def load_local_env(env_path: str = ".env") -> None:
         if key:
             os.environ.setdefault(key, value)
 
-
 def get_strata_base_url() -> str:
-    return os.getenv("STRATA_BASE_URL", "http://127.0.0.1:8080/v1").rstrip("/")
+    return os.getenv("STRATA_BASE_URL", "").rstrip("/")
 
 
 def get_strata_api_key() -> str:
@@ -26,15 +25,11 @@ def get_strata_api_key() -> str:
 
 
 def get_strata_model() -> str:
-    return os.getenv("STRATA_MODEL", "inkling-2-mini-sq-15").strip()
+    return os.getenv("STRATA_MODEL", "").strip()
 
 
 def get_mcp_server_url() -> str:
-    return (
-        os.getenv("MCP_SERVER_URL")
-        or os.getenv("PRODUCT_MCP_URL")
-        or os.getenv("DEFAULT_MCP_SERVER_URL", "http://localhost:8002/mcp")
-    ).strip()
+    return os.getenv("MCP_SERVER_URL", "").strip()
 
 
 def get_max_tool_rounds() -> int:
