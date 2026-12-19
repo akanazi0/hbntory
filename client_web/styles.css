@@ -211,12 +211,37 @@ header .theme-toggle:hover:enabled {
   mask: radial-gradient(circle closest-side, black 51%, transparent 54% 64%, black 68%);
 }
 
-@media (max-width: 20rem) {
+@media (max-width: 28rem) {
   header {
     padding-inline-start: 0.6rem;
   }
 
+  .brand {
+    gap: 0.35rem;
+    margin-inline-end: 0.35rem;
+    line-height: 1.2;
+  }
+
+  .brand strong {
+    font-size: 1rem;
+  }
+
+  .divider {
+    flex: none;
+  }
+
+  .brand span:last-child {
+    font-size: 0.75rem;
+  }
+
   .theme-toggle + button {
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  main {
     padding-inline: 0.5rem;
   }
 }
@@ -308,10 +333,19 @@ article {
 }
 
 .reply {
+  scroll-margin-block-start: 0.75rem;
   justify-self: left;
   max-width: min(88%, 46rem);
   padding-left: 1rem;
   border-left: 2px solid var(--border-strong);
+}
+
+.reply:has(.answer:focus-visible) {
+  border-left-color: var(--accent);
+}
+
+.answer:focus-visible {
+  outline: none;
 }
 
 .reply-label {
@@ -509,11 +543,6 @@ dialog form button {
 }
 
 @media (max-width: 560px) {
-  .brand span:last-child,
-  .divider {
-    display: none;
-  }
-
   .prompts {
     grid-template-columns: 1fr;
   }
