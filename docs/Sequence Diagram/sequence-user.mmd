@@ -1,0 +1,30 @@
+sequenceDiagram
+    actor User as Branch User
+    participant Web as Backoffice Web
+    participant API as Backoffice API
+    participant DB as PostgreSQL
+
+    User->>Web: Sign in
+    Web->>API: POST /auth/login
+    API-->>Web: Access token
+    Web->>API: GET /auth/me
+    API-->>Web: User profile and assigned branch
+
+    Web->>API: GET /stock
+    API->>DB: Read stock for the assigned branch
+    DB-->>API: Product IDs and quantities
+    API-->>Web: Branch inventory
+    Web-->>User: Show current quantities
+
+    User->>Web: Reduce a quantity by two
+    Web->>API: PATCH /stock/{stock_id} with change = -2
+    API->>DB: Deduct two units if available in this branch
+    alt Enough stock
+        DB-->>API: Updated quantity
+        API-->>Web: 200 OK with new quantity
+        Web-->>User: Show new quantity
+    else Not enough stock
+        DB-->>API: No change
+        API-->>Web: 400 Not enough stock
+        Web-->>User: Show error and restore previous quantity
+    end

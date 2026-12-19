@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor Customer
+    participant Web as Client Web
+    participant AI as AI Query Service
+    participant DB as PostgreSQL
+    participant MCP as Product MCP Server
+    participant Catalog as Product API
+
+    Customer->>Web: What's in stock in Dammam?
+    Web->>AI: POST /query
+
+    AI->>DB: Find the Dammam branch
+    DB-->>AI: Branch ID
+    AI->>DB: Read stock for this branch
+    DB-->>AI: Product IDs and quantities
+
+    AI->>MCP: Get names for these IDs
+    MCP->>Catalog: GET /products
+    Catalog-->>MCP: Product catalog
+    MCP-->>AI: Matching product names
+
+    AI->>AI: Match names to quantities by ID
+    AI-->>Web: Dammam stock summary
+    Web-->>Customer: Show each product and quantity
