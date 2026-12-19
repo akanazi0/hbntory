@@ -8,20 +8,20 @@ from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 try:
-    from app.database.models import Branch, Stock  # type: ignore[no-redef]
+    from app.database.models import Branch, Stock
 except ImportError:
 
     class _Base(DeclarativeBase):
         pass
 
-    class Branch(_Base):  # type: ignore[no-redef]
+    class Branch(_Base):
         __tablename__ = "branches"
 
         id: Mapped[int] = mapped_column(primary_key=True)
         name: Mapped[str] = mapped_column(String(100), unique=True)
         location: Mapped[str] = mapped_column(String(255))
 
-    class Stock(_Base):  # type: ignore[no-redef]
+    class Stock(_Base):
         __tablename__ = "stock"
 
         id: Mapped[int] = mapped_column(primary_key=True)
@@ -36,11 +36,7 @@ _SESSION_FACTORY: sessionmaker[Session] | None = None
 
 
 def get_database_url() -> str | None:
-    url = (
-        os.getenv("STOCK_DATABASE_URL")
-        or os.getenv("BACKOFFICE_DATABASE_URL")
-        or os.getenv("DATABASE_URL")
-    )
+    url = os.getenv("DATABASE_URL")
     if url and url.startswith("postgres://"):
         return url.replace("postgres://", "postgresql://", 1)
     return url
