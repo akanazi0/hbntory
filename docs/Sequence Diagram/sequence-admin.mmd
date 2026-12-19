@@ -1,0 +1,35 @@
+sequenceDiagram
+    actor Admin
+    participant Web as Backoffice Web
+    participant API as Backoffice API
+    participant DB as PostgreSQL
+
+    Admin->>Web: Sign in
+    Web->>API: POST /auth/login
+    API-->>Web: Access token
+    Web->>API: GET /auth/me
+    API-->>Web: Admin profile
+
+    Web->>API: GET /users and GET /branches
+    API->>DB: Load active users and branches
+    DB-->>API: Users and branches
+    API-->>Web: Both lists
+    Web-->>Admin: Show the admin panel
+
+    opt Create a branch
+        Admin->>Web: Enter the Dammam branch name and location
+        Web->>API: POST /branches
+        API->>DB: Check name availability and save the branch
+        DB-->>API: New branch with its ID
+        API-->>Web: 201 Created
+        Web-->>Admin: Show Dammam in the branch list
+    end
+
+    opt Change a user's branch
+        Admin->>Web: Move a user to the Dammam branch
+        Web->>API: PATCH /users/{user_id} with branch_id
+        API->>DB: Verify the branch and update the user
+        DB-->>API: Updated user
+        API-->>Web: Confirm new assignment
+        Web-->>Admin: Show Dammam as the user's branch
+    end
