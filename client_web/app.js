@@ -32,11 +32,10 @@ function updateButtons() {
   newChatBtn.disabled = isResetting || thread.childElementCount === 0;
 }
 
-function scrollToBottom(element) {
-  if (!element.isConnected) return;
-  element.scrollIntoView({
+function scrollToReply(reply) {
+  reply.scrollIntoView({
     behavior: allowMotion ? "smooth" : "auto",
-    block: "nearest",
+    block: "start",
   });
 }
 
@@ -101,7 +100,6 @@ function createTurn(question) {
   const turn = turnTemplate.content.firstElementChild.cloneNode(true);
   turn.querySelector(".user p").textContent = question;
   thread.append(turn);
-  scrollToBottom(turn);
   return turn;
 }
 
@@ -151,7 +149,8 @@ async function handleSubmit(event, prompt = input.value) {
   resizeInput();
   isLoading = true;
   updateButtons();
-  input.focus();
+  answerBox.focus({ preventScroll: true });
+  scrollToReply(replyBox);
 
   try {
     const answer = await fetchAnswer(question);
@@ -167,7 +166,9 @@ async function handleSubmit(event, prompt = input.value) {
   } finally {
     isLoading = false;
     updateButtons();
-    scrollToBottom(turn);
+    if (!isResetting && document.activeElement === answerBox) {
+      scrollToReply(replyBox);
+    }
   }
 }
 
