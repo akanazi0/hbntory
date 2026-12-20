@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+<<<<<<< HEAD
+>>>>>>> feat/product_mcp_server
 <!doctype html>
 <html lang="en">
 <head>
@@ -74,3 +79,156 @@
   </dialog>
 </body>
 </html>
+<<<<<<< HEAD
+=======
+=======
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HBntory — Inventory Assistant</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <strong>HBntory</strong>
+        <span class="divider" aria-hidden="true"></span>
+        <span>Inventory assistant</span>
+      </div>
+      <button id="new-chat" type="button" disabled>+ New chat</button>
+    </header>
+
+    <section class="feed" aria-label="Conversation">
+      <div class="welcome">
+        <h1>What stock are you <em>looking for?</em></h1>
+        <p>Ask me about products, quantities, or availability across branches.</p>
+
+        <p class="prompts-label">Suggested questions</p>
+        <div class="prompts">
+          <button type="button" data-question="Give me details about Product 101">Look up a product</button>
+          <button type="button" data-question="What products are available in Riyadh Branch?">Check Riyadh Branch stock</button>
+          <button type="button" data-question="Which branch has stock of Product 101?">Find a product across branches</button>
+          <button type="button" data-question="I need 3 units of Product 101 and 2 of Product 102, where should I go?">Plan a shopping list</button>
+        </div>
+      </div>
+
+      <div id="thread" role="log" aria-live="polite"></div>
+    </section>
+
+    <footer>
+      <form id="composer">
+        <textarea id="question" name="question" rows="1" dir="auto" placeholder="Message HBntory…" aria-label="Message HBntory" required></textarea>
+        <button name="send" type="submit" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5m-6 6 6-6 6 6"/>
+          </svg>
+        </button>
+      </form>
+    </footer>
+  </main>
+
+  <template id="turn">
+    <article>
+      <div class="user"><p dir="auto"></p></div>
+      <div class="reply">
+        <span class="reply-label">HBntory</span>
+        <div class="answer loading" role="status">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Checking inventory…</span>
+        </div>
+        <button class="copy" type="button" hidden>Copy answer</button>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="confirm">
+    <h2>Start a new chat?</h2>
+    <p>This clears the messages in this chat.</p>
+    <form method="dialog">
+      <button autofocus>Keep chat</button>
+      <button id="reset" type="button">Start new chat</button>
+    </form>
+  </dialog>
+</body>
+</html>
+>>>>>>> a0276d9 (chore(product-mcp-server): sync changes after rebase onto dev)
+=======
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HBntory — Inventory Assistant</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <strong>HBntory</strong>
+        <span class="divider" aria-hidden="true"></span>
+        <span>Inventory assistant</span>
+      </div>
+      <button id="new-chat" type="button" disabled>+ New chat</button>
+    </header>
+
+    <section class="feed" aria-label="Conversation">
+      <div class="welcome">
+        <h1>What stock are you <em>looking for?</em></h1>
+        <p>Ask me about products, quantities, or availability across branches.</p>
+
+        <p class="prompts-label">Suggested questions</p>
+        <div class="prompts">
+          <button type="button" data-question="Give me details about Product 101">Look up a product</button>
+          <button type="button" data-question="What products are available in Riyadh Branch?">Check Riyadh Branch stock</button>
+          <button type="button" data-question="Which branch has stock of Product 101?">Find a product across branches</button>
+          <button type="button" data-question="I need 3 units of Product 101 and 2 of Product 102, where should I go?">Plan a shopping list</button>
+        </div>
+      </div>
+
+      <div id="thread" role="log" aria-live="polite"></div>
+    </section>
+
+    <footer>
+      <form id="composer">
+        <textarea id="question" name="question" rows="1" dir="auto" placeholder="Message HBntory…" aria-label="Message HBntory" required></textarea>
+        <button name="send" type="submit" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5m-6 6 6-6 6 6"/>
+          </svg>
+        </button>
+      </form>
+    </footer>
+  </main>
+
+  <template id="turn">
+    <article>
+      <div class="user"><p dir="auto"></p></div>
+      <div class="reply">
+        <span class="reply-label">HBntory</span>
+        <div class="answer loading" role="status">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Checking inventory…</span>
+        </div>
+        <button class="copy" type="button" hidden>Copy answer</button>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="confirm">
+    <h2>Start a new chat?</h2>
+    <p>This clears the messages in this chat.</p>
+    <form method="dialog">
+      <button autofocus>Keep chat</button>
+      <button id="reset" type="button">Start new chat</button>
+    </form>
+  </dialog>
+</body>
+</html>
+>>>>>>> f1dabdea59672d3d90514f5356a3d410691227b1
+>>>>>>> feat/product_mcp_server
