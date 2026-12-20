@@ -105,8 +105,12 @@ mcp = FastMCP(
 
 
 @mcp.tool()
-async def list_products(limit: int = 20, offset: int = 0) -> dict[str, Any]:
-    """List available products from the external Product API."""
+async def list_products(
+    limit: int = 20,
+    offset: int = 0,
+    query: str | None = None,
+    include_discontinued: bool = False,
+) -> dict[str, Any]:
     params: dict[str, Any] = {
         "limit": max(1, int(limit)),
         "offset": max(0, int(offset)),
@@ -158,15 +162,37 @@ async def get_product_details(product_id: str) -> dict[str, Any]:
     return {
         "ok": True,
         "product_id": cleaned_id,
-        "product": result.get("data"),
+        "product": product,
     }
 
 
+@mcp.tool()
+async def get_product_names(product_ids: list[str]) -> dict[str, Any]:
+    """Look up catalog names for inventory product IDs. Returns only matched IDs and names."""
+    pending = {product_id.strip() for product_id in product_ids if product_id.strip()}
+    names: dict[str, str] = {}
+
+    if len(pending) > 1:
+        catalog = await list_products(limit=100, include_discontinued=True)
+        if not catalog.get("ok"):
+            return catalog
+        for product in catalog["products"]:
+            if product["product_id"] in pending and "name" in product:
+                names[product["product_id"]] = product["name"]
+        pending.difference_update(names)
+
+    semaphore = asyncio.Semaphore(8)
+
+    async def lookup(product_id: str) -> None:
+        async with semaphore:
+            result = await get_product_details(product_id)
+        product = result.get("product")
+        if product and product["product_id"].casefold() == product_id.casefold() and "name" in product:
+            names[product_id] = product["name"]
+
+    await asyncio.gather(*(lookup(product_id) for product_id in pending))
+    return {"ok": True, "names": names}
+
+
 if __name__ == "__main__":
-    transport = _get_mcp_transport()
-    if transport == "stdio":
-        mcp.run(transport="stdio")
-    elif transport == "sse":
-        mcp.run(transport="sse")
-    else:
-        mcp.run(transport="streamable-http")
+    mcp.run(transport=_get_mcp_transport())
