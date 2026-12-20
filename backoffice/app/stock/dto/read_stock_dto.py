@@ -2,9 +2,19 @@
 
 from datetime import datetime
 
-from pydantic import ConfigDict
+from pydantic import BaseModel, ConfigDict
 
 from app.stock.dto.create_stock_dto import CreateStockDto
+
+
+class ReadProductDto(BaseModel):
+    """Product details from the external Product API."""
+
+    name: str
+    unit_price: float
+    description: str | None = None
+    category: str | None = None
+    brand: str | None = None
 
 
 class ReadStockDto(CreateStockDto):
@@ -14,3 +24,4 @@ class ReadStockDto(CreateStockDto):
 
     id: int
     created_at: datetime
+    product: ReadProductDto | None = None

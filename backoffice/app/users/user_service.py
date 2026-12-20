@@ -16,6 +16,8 @@ class UserService:
 
     def create_user(self, data: CreateUserDto) -> User:
         """Create a new user."""
+        if data.role == UserRole.admin:
+            raise HTTPException(422, "Cannot create another admin")
         taken = select(User).where(User.username == data.username)
         if self.db.scalar(taken):
             raise HTTPException(409, "Username taken")
