@@ -22,19 +22,32 @@ logging.getLogger("mcp.server.streamable_http").addFilter(_ClosedResourceLogFilt
 
 
 def _get_mcp_host() -> str:
-    return os.getenv("MCP_HOST", "0.0.0.0")
+    host = os.getenv("MCP_HOST", "").strip()
+    if not host:
+        raise ValueError("MCP_HOST is not configured.")
+    return host
 
 
 def _get_mcp_port() -> int:
-    raw_port = os.getenv("MCP_PORT", "8002")
+    raw_port = os.getenv("MCP_PORT", "").strip()
+    if not raw_port:
+        raise ValueError("MCP_PORT is not configured.")
     try:
-        return int(raw_port)
-    except ValueError:
-        return 8002
+        port = int(raw_port)
+    except ValueError as exc:
+        raise ValueError("MCP_PORT must be a valid integer.") from exc
+    if not (1 <= port <= 65535):
+        raise ValueError("MCP_PORT must be between 1 and 65535.")
+    return port
 
 
 def _get_mcp_transport() -> str:
-    return os.getenv("MCP_TRANSPORT", "streamable-http").strip().lower()
+    transport = os.getenv("MCP_TRANSPORT", "").strip().lower()
+    if transport not in {"stdio", "sse", "streamable-http"}:
+        raise ValueError(
+            "MCP_TRANSPORT must be one of: stdio, sse, streamable-http."
+        )
+    return transport
 
 
 def _extract_products_list(payload: Any) -> tuple[list[Any], dict[str, Any]]:
@@ -98,7 +111,6 @@ async def list_products(
     query: str | None = None,
     include_discontinued: bool = False,
 ) -> dict[str, Any]:
-    """List products, or search the supplier catalog by name or SKU with query."""
     params: dict[str, Any] = {
         "limit": max(1, int(limit)),
         "offset": max(0, int(offset)),
@@ -124,7 +136,6 @@ async def list_products(
 
 @mcp.tool()
 async def get_product_details(product_id: str) -> dict[str, Any]:
-    """Retrieve details for a single product by its product_id."""
     if not isinstance(product_id, str) or not product_id.strip():
         return {
             "ok": False,
@@ -157,7 +168,6 @@ async def get_product_details(product_id: str) -> dict[str, Any]:
 
 @mcp.tool()
 async def get_product_names(product_ids: list[str]) -> dict[str, Any]:
-    """Look up catalog names for inventory product IDs. Returns only matched IDs and names."""
     pending = {product_id.strip() for product_id in product_ids if product_id.strip()}
     names: dict[str, str] = {}
 
@@ -184,10 +194,4 @@ async def get_product_names(product_ids: list[str]) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    transport = _get_mcp_transport()
-    if transport == "stdio":
-        mcp.run(transport="stdio")
-    elif transport == "sse":
-        mcp.run(transport="sse")
-    else:
-        mcp.run(transport="streamable-http")
+    mcp.run(transport=_get_mcp_transport())

@@ -1,4 +1,4 @@
-from app.database.models import Branch, Stock, User
+from app.database.models import Branch, Stock, User, UserRole
 
 
 def new_user(branch_id, username="ali", role="user", password="ali12345"):
@@ -33,7 +33,15 @@ def test_create_admin_with_branch(client, admin, branch, login):
     response = client.post(
         "/users", json=new_user(branch.id, role="admin"), headers=login("admin", "admin123")
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
+
+
+def test_cannot_create_another_admin(client, db, admin, login):
+    response = client.post(
+        "/users", json=new_user(None, role="admin"), headers=login("admin", "admin123")
+    )
+    assert response.status_code == 422
+    assert db.query(User).filter_by(role=UserRole.admin).count() == 1
 
 
 def test_create_user_with_missing_branch(client, admin, login):

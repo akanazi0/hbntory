@@ -3,6 +3,7 @@ import os
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-pytest-only-32b"
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
@@ -78,3 +79,22 @@ def login(client):
         response = client.post("/auth/login", data={"username": username, "password": password})
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
     return _login
+
+
+PRODUCT = {"sku": "HB-LAP-1001", "name": "Laptop", "unit_price": 799.0}
+
+
+def fake_httpx_get(url, params=None, timeout=None):
+    """Act like the Product API: one product, IDs matched case-insensitively."""
+    request = httpx.Request("GET", url)
+    if url.endswith("/products"):
+        return httpx.Response(200, json={"count": 1, "results": [PRODUCT]}, request=request)
+    if url.rsplit("/", 1)[1].lower() == PRODUCT["sku"].lower():
+        return httpx.Response(200, json=PRODUCT, request=request)
+    return httpx.Response(404, request=request)
+
+
+@pytest.fixture(autouse=True)
+def fake_product_api(monkeypatch):
+    """Never call the real Product API in tests."""
+    monkeypatch.setattr("app.stock.external_api.httpx.get", fake_httpx_get)

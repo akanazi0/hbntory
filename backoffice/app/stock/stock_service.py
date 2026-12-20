@@ -3,6 +3,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.database.models import Branch, Stock, User, UserRole
+from app.stock.external_api import get_products, product_exists
 from app.stock.dto.create_stock_dto import CreateStockDto
 from app.stock.dto.update_stock_dto import UpdateStockDto
 
@@ -25,6 +26,8 @@ class StockService:
         )
         if self.db.scalar(exists):
             raise HTTPException(409, "Product already in this branch")
+        if not product_exists(data.product_id):
+            raise HTTPException(422, "Product does not exist")
 
         stock = Stock(**data.model_dump())
         self.db.add(stock)
@@ -48,12 +51,22 @@ class StockService:
         query = select(Stock)
         if branch_id is not None:
             query = query.filter_by(branch_id=branch_id)
-        return list(self.db.scalars(query))
+        stocks = list(self.db.scalars(query))
+
+        try:
+            products = {product["sku"]: product for product in get_products()}
+        except HTTPException:
+            products = {}
+        for stock in stocks:
+            stock.product = products.get(stock.product_id)
+        return stocks
 
     def update_stock(
         self, stock_id: int, data: UpdateStockDto, current_user: User
     ) -> Stock:
         """Add to or remove from a stock quantity in the user's branch."""
+        if data.change == 0:
+            raise HTTPException(422, "Change must not be zero")
         stock = self.db.scalar(
             update(Stock)
             .where(

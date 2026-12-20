@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
+    product_api_url: str = "http://localhost:5001"
+    product_api_prefix: str = "/api/v1"
     ADMIN_PASSWORD: str | None = None
     USER_PASSWORD: str | None = None
 

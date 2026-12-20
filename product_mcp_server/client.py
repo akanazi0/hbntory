@@ -23,22 +23,21 @@ _load_local_env()
 
 
 def get_product_api_base_url() -> str:
-    return os.getenv("PRODUCT_API_URL", "http://localhost:5001").rstrip("/")
+    return os.getenv("PRODUCT_API_URL", "").strip().rstrip("/")
 
 
 def get_product_api_prefix() -> str:
-    prefix = os.getenv("PRODUCT_API_PREFIX", "/api/v1").strip()
+    prefix = os.getenv("PRODUCT_API_PREFIX", "").strip()
     if not prefix or prefix == "/":
         return ""
     return "/" + prefix.strip("/")
 
 
 def get_request_timeout() -> float:
-    raw_timeout = os.getenv("PRODUCT_API_TIMEOUT", "5.0")
-    try:
-        return max(0.1, float(raw_timeout))
-    except ValueError:
-        return 5.0
+    raw_timeout = os.getenv("PRODUCT_API_TIMEOUT", "").strip()
+    if not raw_timeout:
+        raise ValueError("PRODUCT_API_TIMEOUT is not configured.")
+    return max(0.1, float(raw_timeout))
 
 
 async def fetch_from_product_api(
@@ -46,6 +45,13 @@ async def fetch_from_product_api(
     params: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     base_url = get_product_api_base_url()
+    if not base_url:
+        return {
+            "ok": False,
+            "error_code": "PRODUCT_API_NOT_CONFIGURED",
+            "message": "PRODUCT_API_URL is not configured.",
+        }
+
     prefix = get_product_api_prefix()
     clean_path = "/" + path.lstrip("/")
     timeout = get_request_timeout()
