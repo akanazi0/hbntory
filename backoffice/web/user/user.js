@@ -3,9 +3,9 @@ const branchTitle = document.querySelector("#branch-title");
 const errorBox = document.querySelector("#error-box");
 const stockList = document.querySelector("#stock-list");
 
-function showError(message) {
-  errorBox.textContent = message;
-  errorBox.hidden = !message;
+function showError(message, target = errorBox) {
+  target.textContent = message;
+  target.hidden = !message;
 }
 
 function signOut() {
@@ -66,6 +66,76 @@ function showEmptyStock() {
   stockList.innerHTML = '<tr><td colspan="3">No products in this branch yet.</td></tr>';
 }
 
+function setupProductDialog(branchId) {
+  const openButton = document.querySelector("#add-product");
+  const dialog = document.querySelector("#product-dialog");
+  const form = document.querySelector("#product-form");
+  const formError = form.querySelector("[role='alert']");
+  const { product_id: select, quantity, cancel, save } = form.elements;
+
+  openButton.disabled = false;
+  openButton.onclick = async () => {
+    form.reset();
+    showError("", formError);
+    openButton.disabled = true;
+    select.disabled = true;
+    save.disabled = true;
+    select.replaceChildren(new Option("Loading products…", ""));
+    dialog.showModal();
+
+    try {
+      const products = await api("/products");
+      if (!products || !dialog.open) return;
+      if (!products.length) {
+        select.replaceChildren(new Option("No products available", ""));
+        return;
+      }
+
+      select.replaceChildren(new Option("Select a product", ""));
+      for (const { sku, name } of products) {
+        select.add(new Option(`${sku} – ${name}`, sku));
+      }
+      select.disabled = false;
+      save.disabled = false;
+      select.focus();
+    } catch (error) {
+      select.replaceChildren(new Option("Catalog unavailable", ""));
+      showError(error.message, formError);
+    } finally {
+      openButton.disabled = false;
+    }
+  };
+
+  cancel.onclick = () => dialog.close();
+  dialog.addEventListener("cancel", (event) => {
+    if (cancel.disabled) event.preventDefault();
+  });
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (save.disabled) return;
+    showError("", formError);
+    for (const control of form.elements) control.disabled = true;
+    try {
+      const stock = await api("/stock", "POST", {
+        branch_id: branchId,
+        product_id: select.value,
+        quantity: quantity.valueAsNumber,
+      });
+      if (!stock) return;
+    } catch (error) {
+      showError(error.message, formError);
+      return;
+    } finally {
+      for (const control of form.elements) control.disabled = false;
+    }
+
+    dialog.close();
+    showError("");
+    await loadStock().catch((error) => showError(error.message));
+  };
+}
+
 function createStockRow(item) {
   const row = document.createElement("tr");
   row.innerHTML = `
@@ -87,7 +157,9 @@ function createStockRow(item) {
   let savedQuantity = item.quantity;
   let saving = false;
 
-  row.cells[0].textContent = item.product_id;
+  row.cells[0].textContent = item.product?.name
+    ? `${item.product_id} – ${item.product.name}`
+    : item.product_id;
   input.setAttribute("aria-label", `Quantity for ${item.product_id}`);
   input.value = savedQuantity;
 
@@ -185,6 +257,7 @@ async function init() {
     branchTitle.textContent = `${user.branch_location} Branch Stock`;
   }
 
+  setupProductDialog(user.branch_id);
   await loadStock();
 }
 
