@@ -65,6 +65,8 @@ class StockService:
         self, stock_id: int, data: UpdateStockDto, current_user: User
     ) -> Stock:
         """Add to or remove from a stock quantity in the user's branch."""
+        if data.change == 0:
+            raise HTTPException(422, "Change must not be zero")
         stock = self.db.scalar(
             update(Stock)
             .where(

@@ -138,6 +138,15 @@ def test_user_cannot_add_negative_quantity(client, user, branch, login):
 # ---------- user: update quantity ----------
 
 
+def test_zero_change_is_rejected(client, db, user, branch, login):
+    stock = add_stock(db, branch.id, quantity=10)
+
+    response = client.patch(
+        f"/stock/{stock.id}", json={"change": 0}, headers=login("staff", "staff123")
+    )
+    assert response.status_code == 422
+
+
 def test_user_increases_quantity(client, db, user, branch, login):
     stock = add_stock(db, branch.id, quantity=10)
 
