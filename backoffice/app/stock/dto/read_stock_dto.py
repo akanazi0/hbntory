@@ -12,6 +12,9 @@ class ReadProductDto(BaseModel):
 
     name: str
     unit_price: float
+    description: str | None = None
+    category: str | None = None
+    brand: str | None = None
 
 
 class ReadStockDto(CreateStockDto):

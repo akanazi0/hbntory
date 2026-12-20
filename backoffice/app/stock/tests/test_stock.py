@@ -50,7 +50,7 @@ def test_stock_includes_product_name(client, db, user, branch, login):
     add_stock(db, branch.id)
 
     response = client.get("/stock", headers=login("staff", "staff123"))
-    assert response.json()[0]["product"] == {"name": "Laptop", "unit_price": 799.0}
+    assert response.json()[0]["product"]["name"] == "Laptop"
 
 
 def test_stock_works_when_product_api_down(client, db, user, branch, login, monkeypatch):
