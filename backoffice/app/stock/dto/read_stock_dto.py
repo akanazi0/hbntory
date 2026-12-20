@@ -7,6 +7,12 @@ from pydantic import BaseModel, ConfigDict
 from app.stock.dto.create_stock_dto import CreateStockDto
 
 
+class CatalogProductDto(BaseModel):
+    sku: str
+    name: str
+    unit_price: float
+
+
 class ReadProductDto(BaseModel):
     """Product details from the external Product API."""
 
