@@ -26,6 +26,26 @@ def add_stock(db, branch_id, product_id="HB-LAP-1001", quantity=10):
 # ---------- user: list ----------
 
 
+def test_user_lists_products(client, user, login):
+    response = client.get("/products", headers=login("staff", "staff123"))
+    assert response.status_code == 200
+    assert response.json() == [
+        {"sku": "HB-LAP-1001", "name": "Laptop", "unit_price": 799.0}
+    ]
+
+
+def test_products_require_staff(client, admin, login):
+    assert client.get("/products").status_code == 401
+    assert client.get("/products", headers=login("admin", "admin123")).status_code == 403
+
+
+def test_products_unavailable(client, user, login, monkeypatch):
+    monkeypatch.setattr("app.stock.external_api.httpx.get", api_down)
+    response = client.get("/products", headers=login("staff", "staff123"))
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Product service unavailable"}
+
+
 def test_user_sees_only_own_branch_stock(client, db, user, branch, other_branch, login):
     add_stock(db, branch.id)
     add_stock(db, other_branch.id)
