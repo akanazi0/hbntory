@@ -27,6 +27,7 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - internal
+      - dokploy-network
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "python", "-c", "from socket import create_connection; create_connection(('127.0.0.1', 8002), timeout=3).close()"]
