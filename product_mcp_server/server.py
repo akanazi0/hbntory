@@ -69,7 +69,6 @@ def _extract_products_list(payload: Any) -> tuple[list[Any], dict[str, Any]]:
 CATALOG_FIELDS = (
     "id", "sku", "description", "category", "brand", "supplier_id",
     "supplier_name", "unit_price", "currency", "discontinued", "weight_kg",
-    "updated_at",
 )
 
 
