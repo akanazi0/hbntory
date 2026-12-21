@@ -29,5 +29,6 @@ class ReadStockDto(CreateStockDto):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    quantity: int
     created_at: datetime
     product: ReadProductDto | None = None
